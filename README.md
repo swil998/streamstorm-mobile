@@ -1,67 +1,30 @@
 # StreamStorm 2.0
 
-A responsive YouTube livestream dashboard for Android and desktop browsers. It monitors an authorized livestream's chat and supports individually reviewed, human-approved messages.
+A responsive YouTube livestream dashboard for Android and desktop browsers, built for free-tier hosting.
 
-## What is included
+## Architecture
+- Cloudflare Pages Free hosts the web dashboard.
+- Cloudflare Pages Functions (Workers Free) provides the API and secure Google OAuth callback.
+- Cloudflare D1 Free stores encrypted OAuth sessions.
+- YouTube Data API v3 supplies livestream metadata and chat operations.
 
-- Responsive dashboard served by FastAPI.
-- Google OAuth 2.0 authorization-code flow handled by the backend.
-- Encrypted server-side storage for OAuth credentials.
-- YouTube Data API v3 integration for livestream lookup, chat monitoring and approved message insertion.
-- Secure, HttpOnly session cookie.
-- Docker and Render deployment blueprint.
+## Features
+- Google OAuth 2.0 authorization-code flow.
+- Encrypted server-side token storage and automatic access-token refresh.
+- Live livestream chat monitoring.
+- Individually reviewed, human-approved chat messages.
+- Responsive phone and desktop interface.
 
-This is an initial development foundation, not a verified production deployment. It has not yet been connected to your Google Cloud project or tested against your channel.
+## Deploy for no subscription cost
+Follow [CLOUDFLARE_SETUP.md](CLOUDFLARE_SETUP.md). It covers connecting this GitHub repository to Cloudflare Pages, creating the free D1 database, setting the required encrypted environment variables, and configuring Google OAuth.
 
-## Run locally
+**Do not choose a paid Cloudflare plan or enable billing.** Free-tier quotas apply and service may pause when limits are reached. YouTube API quota limits also apply.
 
-Requirements: Python 3.12+.
+## Google setup
+Enable YouTube Data API v3 in Google Cloud and create an OAuth Web application client. Configure the Pages domain as an authorized JavaScript origin and `https://YOURPROJECT.pages.dev/auth/callback` as an authorized redirect URI. Store the OAuth client ID and secret in Cloudflare Pages environment variables only. Never commit secrets or send them in chat.
 
-1. Create a Google Cloud project and enable **YouTube Data API v3**.
-2. Configure an OAuth 2.0 **Web application** client.
-3. Add this exact redirect URI to the OAuth client: `http://localhost:8000/auth/callback`.
-4. Set the environment variables below. For local HTTP testing, set `COOKIE_SECURE=false`.
-5. Install dependencies and start the server:
+## Security and use
+Only use accounts you own or are authorized to operate. Every outgoing message requires explicit user confirmation. No spam, mass posting, fake viewers, account rotation, cookie scraping, or moderation evasion.
 
-```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# Android/Linux/macOS: source .venv/bin/activate
-pip install -r server/requirements.txt
-uvicorn server.main:app --reload --port 8000
-```
-
-Open `http://localhost:8000`.
-
-## Required environment variables
-
-- `GOOGLE_CLIENT_ID`: OAuth Web Client ID.
-- `GOOGLE_CLIENT_SECRET`: OAuth Web Client Secret. Never commit this.
-- `GOOGLE_REDIRECT_URI`: exact callback URL, e.g. `https://YOUR-SERVICE.onrender.com/auth/callback`.
-- `SESSION_SECRET`: long random secret used to sign session cookies.
-- `TOKEN_ENCRYPTION_KEY`: Fernet key used to encrypt OAuth credentials at rest.
-- `COOKIE_SECURE`: keep `true` for HTTPS deployments; use `false` only for local HTTP testing.
-- `DATABASE_PATH`: persistent database path. Render blueprint uses `/var/data/streamstorm.db`.
-
-Generate secrets locally with:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
-
-Store secrets only in your hosting provider's environment settings. Do not paste them into chat or commit them to GitHub.
-
-## Deploy
-
-GitHub Pages hosts static files only; it cannot run the Python API or securely store OAuth tokens. Deploy this repository as a Docker web service (the included `render.yaml` is a Render blueprint). Attach persistent disk storage. Set the Google OAuth variables in the hosting dashboard. Then add the service callback URL to the Google OAuth client's **Authorized redirect URIs**.
-
-The Render blueprint uses a paid Starter service and persistent disk; hosting charges may apply. Review current provider pricing before deploying.
-
-## Security and scope
-
-- Use only Google/YouTube accounts you own or are authorized to operate.
-- Every outgoing chat message requires explicit confirmation in the UI.
-- No mass messaging, hidden posting, fake viewers, account rotation, cookie scraping, or moderation evasion.
-- Restrict the Google Cloud project and monitor YouTube API quota.
-- For a public multi-user release, add rate limiting, CSRF protection, database migrations, operational monitoring, and a formal privacy policy before launch.
+## Status
+This is a development build. The source code has been committed but the Cloudflare project, D1 database, Google OAuth credentials, and live YouTube test have not yet been configured. It is not yet a verified live service.
