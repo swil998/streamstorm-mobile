@@ -5,16 +5,14 @@ on:
   pull_request:
     branches: [main]
 jobs:
-  backend-check:
+  app-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-      - name: Install dependencies
-        run: pip install -r server/requirements.txt
-      - name: Compile Python modules
-        run: python -m compileall -q server
-      - name: Verify dashboard files
-        run: test -s web/index.html && test -s Dockerfile
+          node-version: "22"
+      - name: Check Pages Function syntax
+        run: node --input-type=module --check < "functions/[[path]].js"
+      - name: Verify app files
+        run: test -s index.html && test -s functions/\[\[path\]\].js && test -s schema.sql && test -s wrangler.toml
