@@ -15,4 +15,4 @@ jobs:
       - name: Check Pages Function syntax
         run: node --input-type=module --check < "functions/[[path]].js"
       - name: Verify app files
-        run: test -s index.html && test -s functions/\[\[path\]\].js && test -s schema.sql && test -s wrangler.toml
+        run: test -s index.html && test -s functions/\[\[path\]\].js && test -s schema.sql && test -s wrangler.toml && test -s manifest.webmanifest && test -s sw.js && test -s icon.svg
