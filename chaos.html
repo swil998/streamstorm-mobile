@@ -13,6 +13,18 @@
 <section class="card" id="simPanel"><h2>Simulation configuration</h2><label for="volume">Activity volume (events per second, max 40)</label><input id="volume" type="number" min="1" max="40" value="8"><label for="personaCount">Simulated operator identities</label><input id="personaCount" type="number" min="1" max="50" value="12"><label for="patterns">Message pattern set</label><select id="patterns"><option value="mixed">Mixed / randomized</option><option value="support">Streamer support</option><option value="moderation">Moderation review</option><option value="load">Synthetic load test</option></select><div class="row"><button class="alt" id="pause" disabled>PAUSE</button><button class="alt" id="resume" disabled>RESUME</button></div><div class="stats"><div class="stat"><b id="events">0</b><small>SIMULATED EVENTS</small></div><div class="stat"><b id="ops">0</b><small>SIMULATED OPERATORS</small></div><div class="stat"><b id="rate">0</b><small>EVENTS / SEC</small></div></div></section>
 <section class="card" id="livePanel" hidden><h2>Live operations configuration</h2><label for="account">Connected YouTube account</label><select id="account"><option value="">Checking accounts…</option></select><label for="video">Authorized livestream URL</label><input id="video" placeholder="https://www.youtube.com/watch?v=…"><div class="row"><button class="alt" id="checkStream">CHECK / LOAD CHAT</button></div><p class="muted" id="liveNote">Load an active livestream before activating live operations.</p><label for="liveMessage">Human-approved message</label><textarea id="liveMessage" maxlength="200" placeholder="Write one message to send to the selected live chat…"></textarea><div class="row"><button class="live" id="sendLive" disabled>SEND APPROVED MESSAGE</button></div><div class="notice">Live mode uses the selected authorized YouTube account. Chaos can monitor the live chat and send individual messages only after your confirmation. It does not automate message floods, impersonate viewers, or bypass YouTube safeguards.</div></section>
 </div>
+<section class="card" id="chaosPackage">
+<h2>Chaos message package</h2>
+<p class="muted">Build a prepared sequence. Simulation can repeat for a selected number of cycles or continuously until stopped. Live Operations runs one finite pass and asks you to approve each individual message before it is sent.</p>
+<label for="chaosLines">Messages (one per line; up to 5)</label><textarea id="chaosLines" maxlength="1200" placeholder="Message one\nMessage two\nMessage three"></textarea>
+<div class="grid">
+<div><label for="chaosCycles">Simulation repetitions</label><select id="chaosCycles"><option value="1">Once</option><option value="2">2 cycles</option><option value="5">5 cycles</option><option value="10">10 cycles</option><option value="0">Continuous — until stopped</option></select></div>
+<div><label for="chaosDelay">Delay between messages (seconds)</label><input id="chaosDelay" type="number" min="1" max="300" value="2"></div>
+</div>
+<div class="stats" style="margin-top:12px"><div class="stat"><b id="pkgCycle">0</b><small>CYCLE</small></div><div class="stat"><b id="pkgSent">0</b><small>MESSAGES PROCESSED</small></div><div class="stat"><b id="pkgState">IDLE</b><small>PACKAGE STATUS</small></div></div>
+<div class="row"><button id="pkgStart">START PACKAGE</button><button class="alt" id="pkgPause" disabled>PAUSE</button><button class="alt" id="pkgResume" disabled>RESUME</button><button class="danger" id="pkgStop" disabled>STOP PACKAGE</button></div>
+<p class="muted" id="pkgNote">Simulation repetition is local. Live mode is limited to one finite, individually approved pass.</p>
+</section>
 <section class="card"><h2>Activity console</h2><div class="feed" id="feed" aria-live="polite"><div class="event">[SYSTEM] Chaos control room initialized. Awaiting activation.</div></div><div class="row"><button class="alt" id="clearFeed">CLEAR CONSOLE</button><button class="alt" id="export">EXPORT ACTIVITY LOG</button></div></section>
 <section class="card"><h2>Interchangeable operation</h2><p class="muted">Your connected YouTube accounts are shared with Standard StreamStorm. The selected account is remembered between the two pages in this browser tab. The standard dashboard and Chaos remain separate interfaces; switching pages does not disconnect your Google account.</p></section>
 <footer>StreamStorm Chaos · Simulation is local · Live operations require your authorized YouTube account</footer>
@@ -29,12 +41,51 @@ $("account").onchange=()=>{sessionStorage.setItem(KEY,$("account").value);liveCh
 function chooseMode(m){if(active){write("Stop Chaos before changing operating mode.","WARNING");return}mode=m;$("simMode").classList.toggle("selected",m==="sim");$("liveMode").classList.toggle("selected",m==="live");$("simPanel").hidden=m!=="sim";$("livePanel").hidden=m!=="live";$("modeNote").textContent=m==="sim"?"Simulation creates synthetic chat activity locally. It does not post to YouTube or contact viewers.":"Live operations connects to a real livestream using your selected authorized YouTube account. Sending remains individual and confirmation-based."}
 $("simMode").onclick=()=>chooseMode("sim");$("liveMode").onclick=()=>chooseMode("live");
 function activate(){if(active)return;if(mode==="live"&&!liveChatId){$("statusNote").textContent="Load an active livestream before activating live operations.";return}active=true;paused=false;$("activate").disabled=true;$("emergency").disabled=false;setStatus(mode==="sim"?"Chaos simulation active":"Chaos live operations active",true);$("statusNote").textContent=mode==="sim"?"Synthetic events are being generated locally.":"Live chat monitoring is active. Messages are sent only when individually approved.";write(mode==="sim"?"Simulation started. No YouTube messages will be sent.":"Live operations activated for the selected stream.","ACTIVE");if(mode==="sim")startSimulation();else pollLive()}
-function stop(reason="Stopped by operator"){active=false;paused=false;if(simTimer)clearInterval(simTimer);if(pollTimer)clearTimeout(pollTimer);simTimer=pollTimer=null;$("activate").disabled=false;$("emergency").disabled=true;$("pause").disabled=true;$("resume").disabled=true;setStatus("Standing by");$("statusNote").textContent=reason;write(reason,"STOP");}
+function stop(reason="Stopped by operator"){if(pkgRunning)pkgStop("Package stopped because Chaos was stopped.");active=false;paused=false;if(simTimer)clearInterval(simTimer);if(pollTimer)clearTimeout(pollTimer);simTimer=pollTimer=null;$("activate").disabled=false;$("emergency").disabled=true;$("pause").disabled=true;$("resume").disabled=true;setStatus("Standing by");$("statusNote").textContent=reason;write(reason,"STOP");}
 function startSimulation(){const volume=Math.max(1,Math.min(40,Number($("volume").value)||8)),people=Math.max(1,Math.min(50,Number($("personaCount").value)||12));$("volume").value=volume;$("personaCount").value=people;$("ops").textContent=people;$("rate").textContent=volume;$("pause").disabled=false;$("resume").disabled=true;const list=patterns[$("patterns").value]||patterns.mixed;const interval=Math.max(25,1000/volume);simTimer=setInterval(()=>{if(!active||paused)return;const op=Math.floor(Math.random()*people)+1,msg=list[Math.floor(Math.random()*list.length)];simCount++;$("events").textContent=simCount;write("Operator_"+String(op).padStart(2,"0")+": "+msg,"SIM");},interval)}
 $("activate").onclick=activate;$("emergency").onclick=()=>stop("Emergency stop activated by operator.");$("pause").onclick=()=>{if(!active||mode!=="sim")return;paused=true;$("pause").disabled=true;$("resume").disabled=false;setStatus("Simulation paused");write("Simulation paused.","PAUSE")};$("resume").onclick=()=>{if(!active||mode!=="sim")return;paused=false;$("pause").disabled=false;$("resume").disabled=true;setStatus("Chaos simulation active",true);write("Simulation resumed.","RESUME")};
 $("checkStream").onclick=async()=>{const id=videoId($("video").value);if(!id){$("liveNote").textContent="Enter a valid YouTube livestream URL.";return}try{const d=await api("/api/stream?video_id="+encodeURIComponent(id));liveChatId=d.live_chat_id;$("liveNote").textContent="Ready: "+d.title;$("sendLive").disabled=false;write("Livestream loaded and chat available: "+d.title,"LIVE")}catch(e){liveChatId="";$("sendLive").disabled=true;$("liveNote").textContent=e.message;write(e.message,"ERROR")}};
 $("sendLive").onclick=async()=>{const message=$("liveMessage").value.trim();if(!active||mode!=="live"||!liveChatId||!message)return;if(!confirm("Send this one message to the selected live chat?\n\n"+message))return;$("sendLive").disabled=true;try{await api("/api/messages",{method:"POST",body:JSON.stringify({live_chat_id:liveChatId,message})});$("liveMessage").value="";write("Your approved message was sent.","SENT")}catch(e){write(e.message,"ERROR");alert(e.message)}finally{$("sendLive").disabled=!active}};
 async function pollLive(){if(!active||mode!=="live"||!liveChatId)return;try{const d=await api("/api/chat?live_chat_id="+encodeURIComponent(liveChatId));for(const m of d.items||[]){if(seen.has(m.id))continue;seen.add(m.id);write((m.author||"Viewer")+": "+(m.text||""),"CHAT")}pollTimer=setTimeout(pollLive,Math.max(1000,Number(d.polling_interval_ms)||5000))}catch(e){write(e.message,"ERROR");stop("Live monitoring stopped after an API error.")}}
+
+// Prepared package runner: repeatable local simulation; finite, individually approved live pass.
+let pkgTimer=null,pkgRunning=false,pkgPaused=false,pkgLines=[],pkgIndex=0,pkgCycleNum=0,pkgSentNum=0,pkgMaxCycles=1,pkgDelayMs=2000;
+function pkgUi(state){$("pkgState").textContent=state;$("pkgCycle").textContent=pkgCycleNum;$("pkgSent").textContent=pkgSentNum;$("pkgStart").disabled=pkgRunning||!active;$("pkgPause").disabled=!pkgRunning||pkgPaused;$("pkgResume").disabled=!pkgRunning||!pkgPaused;$("pkgStop").disabled=!pkgRunning;}
+function pkgStop(reason="Package stopped."){if(pkgTimer)clearTimeout(pkgTimer);pkgTimer=null;pkgRunning=false;pkgPaused=false;pkgUi("STOPPED");$("pkgNote").textContent=reason;write(reason,"PACKAGE");}
+function pkgSchedule(){if(!pkgRunning||pkgPaused)return;pkgTimer=setTimeout(pkgStep,pkgDelayMs);}
+async function pkgStep(){
+ if(!pkgRunning||pkgPaused||!active)return;
+ if(pkgIndex>=pkgLines.length){
+   pkgCycleNum++;$("pkgCycle").textContent=pkgCycleNum;pkgIndex=0;
+   if(mode==="live"|| (pkgMaxCycles!==0&&pkgCycleNum>=pkgMaxCycles)){pkgRunning=false;pkgUi("COMPLETE");$("pkgNote").textContent=mode==="live"?"Live package complete: one approved pass finished.":"Simulation package complete: "+pkgCycleNum+" cycle(s).";write($("pkgNote").textContent,"PACKAGE");return;}
+ }
+ const msg=pkgLines[pkgIndex];
+ if(mode==="sim"){write("Package cycle "+(pkgCycleNum+1)+", item "+(pkgIndex+1)+": "+msg,"SIM-PACKAGE");}
+ else{
+   if(!confirm("Approve and send this individual message to the selected live chat?\n\n"+msg)){pkgStop("Live package cancelled at the message approval step.");return;}
+   try{await api("/api/messages",{method:"POST",body:JSON.stringify({live_chat_id:liveChatId,message:msg})});write("Approved package message sent.","SENT");}
+   catch(e){pkgStop("Live package stopped: "+e.message);return;}
+ }
+ pkgIndex++;pkgSentNum++;$("pkgSent").textContent=pkgSentNum;
+ $("pkgNote").textContent="Processing item "+pkgIndex+" of "+pkgLines.length+" in cycle "+(pkgCycleNum+1)+".";
+ pkgSchedule();
+}
+$("pkgStart").onclick=()=>{
+ if(!active){$("pkgNote").textContent="Activate Chaos first.";return;}
+ pkgLines=[...new Set($("chaosLines").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+ if(!pkgLines.length||pkgLines.length>5||pkgLines.some(x=>x.length>200)){$("pkgNote").textContent="Enter 1–5 distinct messages, each no longer than 200 characters.";return;}
+ if(mode==="live"&&!liveChatId){$("pkgNote").textContent="Load an active livestream first.";return;}
+ pkgMaxCycles=mode==="sim"?Number($("chaosCycles").value):1;
+ const minDelay=mode==="live"?30:1;
+ pkgDelayMs=Math.max(minDelay,Math.min(300,Number($("chaosDelay").value)||2))*1000;
+ $("chaosDelay").value=pkgDelayMs/1000;
+ if(mode==="live"&&!confirm("Start one finite pass? You will be asked to approve every message individually. Live messages cannot be recalled after YouTube accepts them."))return;
+ if(mode==="sim"&&!confirm("Start this local simulation package"+(pkgMaxCycles===0?" continuously until stopped":" for "+pkgMaxCycles+" cycle(s)")+"? No messages will be posted to YouTube."))return;
+ pkgIndex=0;pkgCycleNum=0;pkgSentNum=0;pkgRunning=true;pkgPaused=false;pkgUi("RUNNING");$("pkgNote").textContent=mode==="sim"?"Simulation package running.":"Live package running; each message requires separate approval.";pkgStep();
+};
+$("pkgPause").onclick=()=>{if(!pkgRunning||pkgPaused)return;pkgPaused=true;if(pkgTimer)clearTimeout(pkgTimer);pkgTimer=null;pkgUi("PAUSED");$("pkgNote").textContent="Package paused.";};
+$("pkgResume").onclick=()=>{if(!pkgRunning||!pkgPaused)return;pkgPaused=false;pkgUi("RUNNING");$("pkgNote").textContent="Package resumed.";pkgStep();};
+$("pkgStop").onclick=()=>pkgStop("Package stopped by operator.");
 $("clearFeed").onclick=()=>{$("feed").innerHTML="";log=[];write("Console cleared.")};$("export").onclick=()=>{const blob=new Blob([log.join("\n")],{type:"text/plain"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="streamstorm-chaos-log.txt";a.click();URL.revokeObjectURL(a.href)};
 $("back").onclick=()=>location.href="/";loadAccounts();
 </script></body></html>
