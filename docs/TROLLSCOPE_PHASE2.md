@@ -18,7 +18,7 @@ TrollScope is a separate StreamStorm module for evidence-led review of publicly 
 - Export of individual and batch username dossiers in JSON.
 - Export of a scan evidence log in JSON.
 - Moderator review labels: confirmed disruptive conduct, context changes interpretation, false positive, benign, and unreviewed.
-- Export and deletion controls for the channel's local history.
+- Export and deletion controls for the channel's local history.\n- In-page alerts and optional browser notifications for newly flagged behavior or configurable score thresholds.\n- Individual dossier exports include a bounded recent evidence excerpt for moderator review.
 - Explicit disabled states for moderator-only activity integration, cloud-synced dossiers, and external AI language analysis.
 
 ## Data and privacy boundaries
