@@ -41,6 +41,13 @@
 <p class="muted">Only aggregate counts, scan timestamps, behavior-indicator totals, and moderator review labels are stored. Message text is not retained in this historical profile database.</p>
 </section>
 <section class="card"><h2>Network intelligence · relationship review</h2><p class="muted">Correlations use same-scan chat patterns: near-copy wording, exact repeated messages, and shared link domains. These are review leads, not proof of coordination or identity.</p><div class="stats"><div class="stat"><b id="relationshipCount">0</b><small>OBSERVED PAIRS</small></div><div class="stat"><b id="clusterCount">0</b><small>BUSY MINUTES WITH 3+ NAMES</small></div><div class="stat"><b id="reviewCoverage">0%</b><small>HUMAN REVIEW COVERAGE</small></div></div><div class="tablewrap"><table><thead><tr><th>Observed pair</th><th>Signals</th><th>Evidence</th><th>Interpretation</th></tr></thead><tbody id="relationshipRows"><tr><td colspan="4">Waiting for scan evidence.</td></tr></tbody></table></div><div class="row"><button class="alt" id="exportNetwork" disabled>Export relationship map (JSON)</button><button class="alt" id="exportCalibration" disabled>Export review summary</button></div><p class="muted">Review coverage is descriptive only; label counts are not accuracy, precision, or recall.</p></section><section class="card"><h2>Optional / not yet available</h2><div class="grid"><div><b>Moderator activity analyzer</b><p class="muted">Disabled until an authorized, supported moderation-event source is available and verified.</p><button class="alt" disabled title="Not implemented; no paid service is enabled">LOCKED · API integration pending</button></div><div><b>AI-assisted language analysis</b><p class="muted">Disabled to keep this release free and avoid sending chat data to an external AI provider.</p><button class="alt" disabled title="Disabled to preserve free, on-device operation">LOCKED · optional future feature</button></div><div><b>Cloud-synced historical dossiers</b><p class="muted">Disabled. This would require additional storage, privacy controls, and possibly paid infrastructure.</p><button class="alt" disabled title="No cloud storage enabled">LOCKED · future storage option</button></div></div></section>
+<section class="card"><h2>Historical intelligence · evidence vault</h2>
+<p class="muted">Search and review scan snapshots you explicitly choose to preserve on this device. Saved snapshots may include public chat text; they are separate from aggregate profile history and can be deleted or exported here.</p>
+<div class="stats"><div class="stat"><b id="vaultCount">0</b><small>SAVED SNAPSHOTS</small></div><div class="stat"><b id="vaultEvidenceCount">0</b><small>RETAINED MESSAGE RECORDS</small></div><div class="stat"><b id="vaultLastSaved">—</b><small>MOST RECENT SAVE</small></div></div>
+<div class="row"><button id="vaultSave" disabled>Save current scan to vault</button><button class="alt" id="vaultExport" disabled>Export vault JSON</button><button class="stop" id="vaultClear">Delete this channel's vault</button></div>
+<label for="vaultSearch">Search saved timelines and evidence</label><input id="vaultSearch" placeholder="Search stream title, display name, message text, or review note">
+<div class="tablewrap"><table><thead><tr><th>Saved</th><th>Stream</th><th>Messages</th><th>Accounts</th><th>Review</th><th>Action</th></tr></thead><tbody id="vaultRows"><tr><td colspan="6">No saved snapshots for this channel.</td></tr></tbody></table></div>
+<p class="muted">Local-only storage, maximum 20 snapshots per channel and 250 message records per snapshot. A saved display name or repeated phrase is not verified identity or proof of coordination. Use export only when you have a legitimate moderation need.</p></section>
 <section class="card"><h2>Report center</h2><p class="muted">Generate a whole-stream summary or an individual username assessment at any point. Export formats are generated locally; PDF is available through your browser's Print → Save as PDF.</p><div class="row"><button id="reportTxt" disabled>Download TXT</button><button id="reportDoc" disabled>Download Word-compatible DOC</button><button id="reportCsv" disabled>Download CSV</button><button id="print" disabled>Print / Save PDF</button></div><div id="report" class="muted" style="margin-top:12px">Reports will appear here once chat analysis begins.</div></section>
 <footer>TrollScope · StreamStorm · Public chat content accessed through the connected account's authorized YouTube API permissions.</footer></main>
 <script>
@@ -219,6 +226,41 @@ $("exportNetwork").onclick=()=>downloadJson("trollscope-network-review.json",bui
 $("exportCalibration").onclick=()=>{const labels={confirmed:0,contextual:0,false_positive:0,benign:0,unreviewed:0};for(const n of users.keys()){const s=reviewLabels.get(n)?.status||"unreviewed";labels[labels[s]===undefined?"unreviewed":s]++}downloadJson("trollscope-review-summary.json",{generatedAt:new Date().toISOString(),stream:videoTitle,totalAccounts:users.size,labels,reviewCoverage:users.size?Math.round((users.size-labels.unreviewed)/users.size*100):0,limitation:"Label distribution only; not classifier accuracy, precision, or recall."})};
 const renderAdvanced40=renderAdvanced;
 renderAdvanced=function(){renderAdvanced40();buildNetworkEvidence()};
+
+
+// TrollScope 6.0 — explicit, bounded, searchable local evidence vault.
+const VAULT_LIMIT=20,VAULT_MESSAGE_LIMIT=250,VAULT_PREFIX="trollscope.vault.";
+function vaultKey(){return VAULT_PREFIX+(channelKey||"unselected")}
+function readVault(){try{const x=JSON.parse(localStorage.getItem(vaultKey())||'{"schema":1,"snapshots":[]}');return {schema:1,snapshots:Array.isArray(x.snapshots)?x.snapshots:[]}}catch{return {schema:1,snapshots:[]}}}
+function writeVault(db){localStorage.setItem(vaultKey(),JSON.stringify(db));renderVault()}
+function renderVault(){
+ const db=readVault(),rows=db.snapshots.slice().sort((a,b)=>b.savedAt.localeCompare(a.savedAt));
+ $("vaultCount").textContent=rows.length;
+ $("vaultEvidenceCount").textContent=rows.reduce((n,x)=>n+(x.evidence?.length||0),0);
+ $("vaultLastSaved").textContent=rows[0]?new Date(rows[0].savedAt).toLocaleDateString():"—";
+ $("vaultSave").disabled=!channelKey||!messages.length;
+ $("vaultExport").disabled=!rows.length;
+ const q=($("vaultSearch").value||"").trim().toLowerCase();
+ const matches=rows.filter(x=>!q||[x.streamTitle,x.savedAt,...(x.accounts||[]).map(a=>a.name),...(x.evidence||[]).flatMap(m=>[m.username,m.message,(m.flags||[]).join(" ")])].join(" ").toLowerCase().includes(q));
+ $("vaultRows").innerHTML=matches.length?matches.map(x=>'<tr><td>'+new Date(x.savedAt).toLocaleString()+'</td><td>'+esc(x.streamTitle||"Untitled stream")+'</td><td>'+(x.messageCount||0)+'</td><td>'+(x.accountCount||0)+'</td><td>'+esc(x.reviewSummary||"Not reviewed")+'</td><td><button class="alt" data-vault-open="'+esc(x.id)+'">View</button> <button class="alt" data-vault-delete="'+esc(x.id)+'">Delete</button></td></tr>').join(""):'<tr><td colspan="6">No matching saved snapshots.</td></tr>';
+}
+$("vaultSave").onclick=()=>{
+ if(!channelKey||!messages.length)return;
+ const db=readVault(),now=new Date().toISOString(),net=buildNetworkEvidence();
+ const snap={id:"scan-"+Date.now(),savedAt:now,streamTitle:videoTitle,messageCount:messages.length,accountCount:users.size,reviewSummary:[...reviewLabels.values()].filter(x=>x.status!=="unreviewed").length+" reviewed account label(s)",accounts:[...users.values()].map(u=>({name:u.name,messages:u.count,indicatorScore:scoreUser(u).score,indicators:scoreUser(u).indicators,review:reviewLabels.get(u.name)||{status:"unreviewed"}})),network:net,evidence:messages.slice(-VAULT_MESSAGE_LIMIT).map(m=>({username:m.name,timestamp:new Date(m.ts).toISOString(),message:m.text,flags:m.flags||[]})),limits:{retainedMessages:Math.min(messages.length,VAULT_MESSAGE_LIMIT),totalMessages:messages.length},caveat:"Display-name matches and behavior indicators are not verified identity, intent, or proof of coordination."};
+ db.snapshots.unshift(snap);db.snapshots=db.snapshots.slice(0,VAULT_LIMIT);
+ try{writeVault(db);$("streamNote").textContent="Scan snapshot saved locally to the evidence vault. "+snap.limits.retainedMessages+" recent message records retained."}catch(e){$("streamNote").textContent="Vault save failed (browser storage may be full): "+e.message}
+};
+$("vaultSearch").addEventListener("input",renderVault);
+$("vaultRows").addEventListener("click",e=>{
+ const open=e.target.closest("[data-vault-open]")?.dataset.vaultOpen,del=e.target.closest("[data-vault-delete]")?.dataset.vaultDelete;
+ if(del){if(confirm("Delete this saved snapshot from this device?")){const db=readVault();db.snapshots=db.snapshots.filter(x=>x.id!==del);writeVault(db)}return}
+ if(open){const x=readVault().snapshots.find(s=>s.id===open);if(!x)return;downloadJson("trollscope-evidence-snapshot-"+open+".json",x)}
+});
+$("vaultExport").onclick=()=>downloadJson("trollscope-evidence-vault.json",readVault());
+$("vaultClear").onclick=()=>{if(!channelKey){$("streamNote").textContent="Load a stream for the channel first.";return}if(confirm("Permanently delete every saved evidence-vault snapshot for this channel from this browser?")){localStorage.removeItem(vaultKey());renderVault();$("streamNote").textContent="This channel's evidence vault was deleted from this browser."}};
+const priorLoadVaultRender=renderProfiles;
+renderProfiles=function(){priorLoadVaultRender();if($("vaultRows"))renderVault()};
 
 loadAccounts();
 </script></body></html>
