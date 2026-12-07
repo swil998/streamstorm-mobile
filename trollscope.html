@@ -17,7 +17,7 @@
 <section class="card"><h2>Word & phrase intelligence</h2><div class="grid"><div><h3 style="font-size:13px">Frequent words</h3><div id="words" class="muted">No data yet.</div></div><div><h3 style="font-size:13px">Repeated phrases / exact messages</h3><div id="phrases" class="muted">No data yet.</div></div><div><h3 style="font-size:13px">Potentially abusive / spam patterns</h3><div id="patterns" class="muted">No data yet.</div></div></div></section>
 <section class="card"><h2>Advanced behavior intelligence</h2><p class="muted">Free, on-device analysis tools. These describe observable chat patterns only; they do not infer a person's personality, identity, or intent.</p>
 <div class="grid">
-<div><h3 style="font-size:13px">Coordination & copycat detection</h3><div id="coordination" class="muted">Waiting for chat data.</div></div>
+<div><h3 style="font-size:13px">Coordination & copycat detection</h3><div id="coordination" class="muted">Waiting for chat data.</div><div id="nearCopyIntel" class="muted"></div></div>
 <div><h3 style="font-size:13px">Link intelligence</h3><div id="linksIntel" class="muted">Waiting for chat data.</div></div>
 <div><h3 style="font-size:13px">Disruption timeline</h3><div id="timelineIntel" class="muted">Waiting for chat data.</div></div>
 <div><h3 style="font-size:13px">Username similarity review</h3><div id="similarIntel" class="muted">No comparisons yet.</div></div>
@@ -50,10 +50,10 @@ function videoId(raw){try{const u=new URL(raw.trim());if(u.hostname==="youtu.be"
 async function api(url){const u=new URL(url,location.origin);if(accountId)u.searchParams.set("account_id",accountId);const r=await fetch(u,{credentials:"same-origin"}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||"Request failed ("+r.status+")");return d}
 function setStatus(s,on=false){$("status").textContent=s;$("dot").classList.toggle("on",on)}
 async function loadAccounts(){try{const d=await fetch("/api/status",{credentials:"same-origin"}).then(r=>r.json()),sel=$("account");accountDirectory=new Map((d.accounts||[]).map(a=>[a.account_id,a]));sel.innerHTML="";for(const a of d.accounts||[]){const o=document.createElement("option");o.value=a.account_id;o.textContent=a.channel_name;sel.append(o)}if(!sel.options.length){sel.innerHTML='<option value="">No connected accounts — connect on dashboard</option>';return}if([...sel.options].some(o=>o.value===accountId))sel.value=accountId;else accountId=sel.value;sessionStorage.setItem(ACCOUNT_KEY,accountId)}catch(e){$("streamNote").textContent=e.message}}
-$("account").onchange=()=>{if(active)stopScan();accountId=$("account").value;sessionStorage.setItem(ACCOUNT_KEY,accountId);chatId="";$("start").disabled=true};
+$("account").onchange=()=>{if(active)stopScan();accountId=$("account").value;sessionStorage.setItem(ACCOUNT_KEY,accountId);channelKey="";chatId="";$("start").disabled=true};
 $("back").onclick=()=>location.href="/";
 $("load").onclick=async()=>{const id=videoId($("video").value);if(!id){$("streamNote").textContent="Enter a valid YouTube livestream URL.";return}try{const d=await api("/api/stream?video_id="+encodeURIComponent(id));chatId=d.live_chat_id;videoTitle=d.title;channelKey="yt-channel:"+(accountDirectory.get(accountId)?.channel_id||accountId);renderProfiles();$("streamNote").textContent="Loaded: "+videoTitle+" · chat is ready.";setStatus("Chat loaded");$("start").disabled=false;resetScan()}catch(e){$("streamNote").textContent=e.message;chatId="";$("start").disabled=true}};
-function resetScan(){historySavedForScan=false;messages=[];users=new Map();wordCounts=new Map();phraseCounts=new Map();patternCounts=new Map();seen.clear();pageToken="";$("feed").innerHTML="";$("users").innerHTML='<tr><td colspan="6">No messages analyzed yet.</td></tr>';renderMetrics();renderIntel();renderProfiles();$("report").textContent="Ready to analyze."}
+function resetScan(){historySavedForScan=false;nearCopyFindings.length=0;domainCounts.clear();duplicateClusters.clear();timelineBuckets.clear();messages=[];users=new Map();wordCounts=new Map();phraseCounts=new Map();patternCounts=new Map();seen.clear();pageToken="";$("feed").innerHTML="";$("users").innerHTML='<tr><td colspan="6">No messages analyzed yet.</td></tr>';renderMetrics();renderIntel();renderProfiles();$("report").textContent="Ready to analyze."}
 function normalize(s){return (s||"").toLowerCase().replace(/https?:\/\/\S+/g," [url] ").replace(/[^\p{L}\p{N} ]/gu," ").replace(/\s+/g," ").trim()}
 function addCount(map,key){if(key)map.set(key,(map.get(key)||0)+1)}
 function assess(text){const t=(text||"").trim(),n=normalize(t),flags=[];if(n.length>5&&phraseCounts.get(n)>=1)flags.push("Repeated exact message");if((t.match(/https?:\/\//gi)||[]).length>0)flags.push("Link posted");if((t.match(/[A-Z]/g)||[]).length>=8&&(t.match(/[A-Z]/g)||[]).length/Math.max(1,(t.match(/[a-zA-Z]/g)||[]).length)>.75)flags.push("Excessive uppercase");if(/(.)\1{5,}/u.test(t))flags.push("Character flooding");if(BAD_TERMS.some(w=>n.includes(w)))flags.push("Potentially abusive wording");if(/(.)\1{2,}/u.test(n.replace(/ /g,"")))flags.push("Repeated-character pattern");return flags}
@@ -94,7 +94,7 @@ function exportDoc(){buildReport("Report snapshot");const html="<html><head><met
 function exportCsv(){const rows=[["username","behavior_score_0_100","messages","indicators"],...[...users.values()].map(u=>{const x=scoreUser(u);return [u.name,x.score,u.count,x.indicators.join("; ")]})];download("trollscope-users.csv",rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n"),"text/csv")}
 $("reportTxt").onclick=exportTxt;$("reportDoc").onclick=exportDoc;$("reportCsv").onclick=exportCsv;$("exportLive").onclick=exportTxt;$("print").onclick=()=>{buildReport("Report snapshot");const w=window.open("","_blank");w.document.write("<pre style='white-space:pre-wrap;font:12px Arial'>"+esc(reportText)+"</pre>");w.document.close();w.print()};
 let historySavedForScan=false;
-function readHistory(){try{return JSON.parse(localStorage.getItem("trollscope.history."+channelKey)||'{"schema":3,"profiles":{}}')}catch{return {schema:3,profiles:{}}}}
+function readHistory(){try{const d=JSON.parse(localStorage.getItem("trollscope.history."+channelKey)||'{"schema":3,"profiles":{}}');if(!d.profiles){d.profiles={};for(const [name,u] of Object.entries(d.users||{})){d.profiles[name]={displayName:name,totalScans:1,totalMessages:u.messages||0,totals:{repeat:u.repeats||0,links:u.links||0,abuse:u.abuse||0,flood:u.flood||0,caps:0,burst:0},scans:[],reviews:[],lastObserved:d.updated?new Date(d.updated).toISOString():null}}}return d}catch{return {schema:3,profiles:{}}}}
 function getProfile(name){return readHistory().profiles?.[name]||null}
 function saveHistory(){
  if(historySavedForScan||!$("historyOn").checked||!channelKey||!messages.length)return;
@@ -111,6 +111,7 @@ function saveHistory(){
    const review=reviewLabels.get(name);if(review){p.reviews=p.reviews||[];p.reviews.push({...review,observedAt:new Date().toISOString()});p.reviews=p.reviews.slice(-20)}
    db.profiles[name]=p;
   }
+  const all=Object.entries(db.profiles);if(all.length>500){all.sort((a,b)=>(b[1].lastObserved||"").localeCompare(a[1].lastObserved||""));db.profiles=Object.fromEntries(all.slice(0,500))}
   db.updatedAt=new Date().toISOString();
   localStorage.setItem("trollscope.history."+channelKey,JSON.stringify(db));
   historySavedForScan=true;renderProfiles();
@@ -132,7 +133,7 @@ function renderProfiles(){
 $("clearHistory").onclick=()=>{if(!channelKey){$("streamNote").textContent="Load a stream before clearing channel history.";return}localStorage.removeItem("trollscope.history."+channelKey);$("streamNote").textContent="Saved cumulative summary for this channel cleared."};
 
 /* TrollScope Phase 2 — free, local behavior analytics */
-const reviewLabels = new Map(), domainCounts = new Map(), duplicateClusters = new Map(), timelineBuckets = new Map();
+const reviewLabels = new Map(), domainCounts = new Map(), duplicateClusters = new Map(), timelineBuckets = new Map(), nearCopyFindings=[];
 function levRatio(a,b){if(!a||!b)return 0;const x=a.toLowerCase(),y=b.toLowerCase();let p=Array.from({length:y.length+1},(_,i)=>i);for(let i=1;i<=x.length;i++){const q=[i];for(let j=1;j<=y.length;j++)q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(x[i-1]===y[j-1]?0:1));p=q}return 1-p[y.length]/Math.max(x.length,y.length)}
 function getPrefs(){return {burstWindow:Math.max(5,Math.min(120,Number($("burstWindow").value)||30))*1000,burstCount:Math.max(3,Math.min(20,Number($("burstCount").value)||5)),similarity:Math.max(.65,Math.min(1,(Number($("similarityThreshold").value)||84)/100)),coordWindow:Math.max(5,Math.min(180,Number($("coordWindow").value)||45))*1000}}
 function renderAdvanced(){
@@ -140,15 +141,17 @@ function renderAdvanced(){
  for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const r=levRatio(names[i],names[j]);if(r>=prefs.similarity)pairs.push({a:names[i],b:names[j],r})}
  $("similarIntel").textContent=pairs.length?pairs.slice(0,12).map(x=>x.a+" ↔ "+x.b+" ("+Math.round(x.r*100)+"% text similarity; not identity evidence)").join("\n"):"No close username strings detected.";
  const dup=[...duplicateClusters.values()].map(x=>({...x,recent:x.times.filter(t=>Date.now()-t.ts<=prefs.coordWindow)})).filter(x=>new Set(x.recent.map(t=>t.name)).size>1).sort((a,b)=>b.recent.length-a.recent.length).slice(0,10);
- $("coordination").textContent=dup.length?dup.map(x=>x.recent.length+" matching/near-matching message(s) in the configured time window across "+[...new Set(x.recent.map(t=>t.name))].join(", ")).join("\n"):"No cross-account copycat clusters observed.";
+ $("coordination").textContent=dup.length?dup.map(x=>x.recent.length+" exact-repeat message(s) in the configured time window across "+[...new Set(x.recent.map(t=>t.name))].join(", ")).join("\n"):"No exact cross-account repeats observed."; $("nearCopyIntel").textContent=nearCopyFindings.length?"Near-matching wording: "+nearCopyFindings.slice(-8).map(x=>x.a+" ↔ "+x.b+" ("+Math.round(x.similarity*100)+"% token overlap; review context)").join(" | "):"No near-copy wording matches detected.";
  const links=[...domainCounts].sort((a,b)=>b[1]-a[1]).slice(0,10);
  $("linksIntel").textContent=links.length?links.map(x=>x[0]+" · "+x[1]+" post(s)").join("\n"):"No links observed.";
  const timeline=[...timelineBuckets].sort((a,b)=>a[0]-b[0]).slice(-12);
  $("timelineIntel").textContent=timeline.length?timeline.map(([t,c])=>new Date(t).toLocaleTimeString()+" · "+c+" messages · "+(c>=10?"busy interval":"")).join("\n"):"Timeline will populate as messages arrive.";
  $("exportDossiers").disabled=!users.size;$("exportEvidence").disabled=!messages.length;$("reviewLabels").disabled=!users.size;$("exportHistory").disabled=!channelKey;
 }
+function tokenSimilarity(a,b){const A=new Set(a.split(" ").filter(x=>x.length>2)),B=new Set(b.split(" ").filter(x=>x.length>2));if(A.size<4||B.size<4)return 0;let same=0;for(const x of A)if(B.has(x))same++;return same/(A.size+B.size-same)}
 function updateAdvancedForMessage(m){
  const prefs=getPrefs(),ts=m.ts,n=normalize(m.text);
+ if(n.split(" ").length>=5){for(const prior of messages.slice(-151,-1)){if(prior.name===m.name||Math.abs(ts-prior.ts)>prefs.coordWindow)continue;const sim=tokenSimilarity(n,normalize(prior.text));if(sim>=.82){nearCopyFindings.push({a:prior.name,b:m.name,similarity:sim,at:ts,excerpt:n.slice(0,120)});if(nearCopyFindings.length>100)nearCopyFindings.shift()}}}
  const bucket=Math.floor(ts/60000)*60000;addCount(timelineBuckets,bucket);
  for(const raw of (m.text.match(/https?:\/\/[^\s]+/gi)||[])){try{addCount(domainCounts,new URL(raw).hostname.toLowerCase())}catch{}}
  const key=n.slice(0,180);if(key.length>=12){let c=duplicateClusters.get(key);if(!c){c={count:0,names:new Set(),times:[]};duplicateClusters.set(key,c)}c.count++;c.times.push({name:m.name,ts});c.times=c.times.filter(x=>ts-x.ts<=prefs.coordWindow)}
