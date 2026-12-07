@@ -15,6 +15,23 @@
 <section class="card"><h2>Live conversation monitor</h2><div class="feed" id="feed" aria-live="polite"><div class="item">Waiting for a livestream to be loaded.</div></div></section>
 <section class="card"><h2>Individual username assessments</h2><p class="muted">Ranked by repeated, disruptive chat signals in this stream. Each assessment includes its evidence count and uncertainty; benign high-volume participation is not inherently disruptive.</p><div class="tablewrap"><table><thead><tr><th>Username</th><th>Behavior score</th><th>Observed indicators</th><th>Messages</th><th>Avg. gap</th><th>Last comment</th></tr></thead><tbody id="users"><tr><td colspan="6">No messages analyzed yet.</td></tr></tbody></table></div></section>
 <section class="card"><h2>Word & phrase intelligence</h2><div class="grid"><div><h3 style="font-size:13px">Frequent words</h3><div id="words" class="muted">No data yet.</div></div><div><h3 style="font-size:13px">Repeated phrases / exact messages</h3><div id="phrases" class="muted">No data yet.</div></div><div><h3 style="font-size:13px">Potentially abusive / spam patterns</h3><div id="patterns" class="muted">No data yet.</div></div></div></section>
+<section class="card"><h2>Advanced behavior intelligence</h2><p class="muted">Free, on-device analysis tools. These describe observable chat patterns only; they do not infer a person's personality, identity, or intent.</p>
+<div class="grid">
+<div><h3 style="font-size:13px">Coordination & copycat detection</h3><div id="coordination" class="muted">Waiting for chat data.</div></div>
+<div><h3 style="font-size:13px">Link intelligence</h3><div id="linksIntel" class="muted">Waiting for chat data.</div></div>
+<div><h3 style="font-size:13px">Disruption timeline</h3><div id="timelineIntel" class="muted">Waiting for chat data.</div></div>
+<div><h3 style="font-size:13px">Username similarity review</h3><div id="similarIntel" class="muted">No comparisons yet.</div></div>
+</div>
+<div class="row"><button class="alt" id="exportDossiers" disabled>Export all username dossiers (JSON)</button><button class="alt" id="exportEvidence" disabled>Export evidence log (JSON)</button><button class="alt" id="reviewLabels" disabled>Open review / correction panel</button></div>
+<div id="reviewPanel" class="hidden" style="margin-top:12px"><label for="reviewUser">Username</label><select id="reviewUser"></select><label for="reviewStatus">Moderator review label</label><select id="reviewStatus"><option value="unreviewed">Unreviewed</option><option value="confirmed">Confirmed disruptive conduct</option><option value="contextual">Context changes interpretation</option><option value="false_positive">False positive</option><option value="benign">Benign / ordinary participation</option></select><label for="reviewNote">Reviewer note (optional)</label><input id="reviewNote" maxlength="300" placeholder="Brief factual note"><div class="row"><button id="saveReview">Save review label</button><button class="alt" id="closeReview">Close</button></div></div>
+</section>
+<section class="card"><h2>Detection settings & data controls</h2><div class="grid">
+<div><label for="burstWindow">Rapid-posting window (seconds)</label><input id="burstWindow" type="number" min="5" max="120" value="30"><label for="burstCount">Messages in window to flag</label><input id="burstCount" type="number" min="3" max="20" value="5"></div>
+<div><label for="similarityThreshold">Similar username threshold (%)</label><input id="similarityThreshold" type="number" min="65" max="100" value="84"><label for="coordWindow">Copycat timing window (seconds)</label><input id="coordWindow" type="number" min="5" max="180" value="45"></div>
+</div><div class="notice">Data stays on this device in this version. Historical records can be cleared. Export files may contain public chat usernames and messages—store and share them carefully. No paid AI, external enrichment, or subscription service is called by these tools.</div>
+<div class="row"><button class="alt" id="exportHistory" disabled>Export channel history (JSON)</button><button class="stop" id="deleteHistory">Delete this channel's saved history</button></div>
+</section>
+<section class="card"><h2>Optional / not yet available</h2><div class="grid"><div><b>Moderator activity analyzer</b><p class="muted">Disabled until an authorized, supported moderation-event source is available and verified.</p><button class="alt" disabled title="Not implemented; no paid service is enabled">LOCKED · API integration pending</button></div><div><b>AI-assisted language analysis</b><p class="muted">Disabled to keep this release free and avoid sending chat data to an external AI provider.</p><button class="alt" disabled title="Disabled to preserve free, on-device operation">LOCKED · optional future feature</button></div><div><b>Cloud-synced historical dossiers</b><p class="muted">Disabled. This would require additional storage, privacy controls, and possibly paid infrastructure.</p><button class="alt" disabled title="No cloud storage enabled">LOCKED · future storage option</button></div></div></section>
 <section class="card"><h2>Report center</h2><p class="muted">Generate a whole-stream summary or an individual username assessment at any point. Export formats are generated locally; PDF is available through your browser's Print → Save as PDF.</p><div class="row"><button id="reportTxt" disabled>Download TXT</button><button id="reportDoc" disabled>Download Word-compatible DOC</button><button id="reportCsv" disabled>Download CSV</button><button id="print" disabled>Print / Save PDF</button></div><div id="report" class="muted" style="margin-top:12px">Reports will appear here once chat analysis begins.</div></section>
 <footer>TrollScope · StreamStorm · Public chat content accessed through the connected account's authorized YouTube API permissions.</footer></main>
 <script>
@@ -56,5 +73,45 @@ function exportCsv(){const rows=[["username","behavior_score_0_100","messages","
 $("reportTxt").onclick=exportTxt;$("reportDoc").onclick=exportDoc;$("reportCsv").onclick=exportCsv;$("exportLive").onclick=exportTxt;$("print").onclick=()=>{buildReport("Report snapshot");const w=window.open("","_blank");w.document.write("<pre style='white-space:pre-wrap;font:12px Arial'>"+esc(reportText)+"</pre>");w.document.close();w.print()};
 function saveHistory(){if(!$("historyOn").checked||!channelKey)return;try{const key="trollscope.history."+channelKey,old=JSON.parse(localStorage.getItem(key)||"{}"),summary={updated:Date.now(),users:{}};for(const [name,u] of users){const prior=old.users?.[name]||{messages:0,repeats:0,links:0,abuse:0,flood:0};summary.users[name]={messages:prior.messages+u.count,repeats:prior.repeats+u.repeat,links:prior.links+u.links,abuse:prior.abuse+u.abuse,flood:prior.flood+u.flood,score:scoreUser(u).score};}localStorage.setItem(key,JSON.stringify({users:{...(old.users||{}),...summary.users},updated:Date.now()}))}catch(e){$("streamNote").textContent="Local history could not be saved: "+e.message}}
 $("clearHistory").onclick=()=>{if(!channelKey){$("streamNote").textContent="Load a stream before clearing channel history.";return}localStorage.removeItem("trollscope.history."+channelKey);$("streamNote").textContent="Saved cumulative summary for this channel cleared."};
+
+/* TrollScope Phase 2 — free, local behavior analytics */
+const reviewLabels = new Map(), domainCounts = new Map(), duplicateClusters = new Map(), timelineBuckets = new Map();
+function levRatio(a,b){if(!a||!b)return 0;const x=a.toLowerCase(),y=b.toLowerCase();let p=Array.from({length:y.length+1},(_,i)=>i);for(let i=1;i<=x.length;i++){const q=[i];for(let j=1;j<=y.length;j++)q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(x[i-1]===y[j-1]?0:1));p=q}return 1-p[y.length]/Math.max(x.length,y.length)}
+function getPrefs(){return {burstWindow:Math.max(5,Math.min(120,Number($("burstWindow").value)||30))*1000,burstCount:Math.max(3,Math.min(20,Number($("burstCount").value)||5)),similarity:Math.max(.65,Math.min(1,(Number($("similarityThreshold").value)||84)/100)),coordWindow:Math.max(5,Math.min(180,Number($("coordWindow").value)||45))*1000}}
+function renderAdvanced(){
+ const prefs=getPrefs(),names=[...users.keys()],pairs=[];
+ for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const r=levRatio(names[i],names[j]);if(r>=prefs.similarity)pairs.push({a:names[i],b:names[j],r})}
+ $("similarIntel").textContent=pairs.length?pairs.slice(0,12).map(x=>x.a+" ↔ "+x.b+" ("+Math.round(x.r*100)+"% text similarity; not identity evidence)").join("\n"):"No close username strings detected.";
+ const dup=[...duplicateClusters.values()].filter(x=>x.names.size>1).sort((a,b)=>b.count-a.count).slice(0,10);
+ $("coordination").textContent=dup.length?dup.map(x=>x.count+" matching/near-matching message(s) across "+[...x.names].join(", ")).join("\n"):"No cross-account copycat clusters observed.";
+ const links=[...domainCounts].sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $("linksIntel").textContent=links.length?links.map(x=>x[0]+" · "+x[1]+" post(s)").join("\n"):"No links observed.";
+ const timeline=[...timelineBuckets].sort((a,b)=>a[0]-b[0]).slice(-12);
+ $("timelineIntel").textContent=timeline.length?timeline.map(([t,c])=>new Date(t).toLocaleTimeString()+" · "+c+" messages · "+(c>=10?"busy interval":"")).join("\n"):"Timeline will populate as messages arrive.";
+ $("exportDossiers").disabled=!users.size;$("exportEvidence").disabled=!messages.length;$("reviewLabels").disabled=!users.size;$("exportHistory").disabled=!channelKey;
+}
+function updateAdvancedForMessage(m){
+ const prefs=getPrefs(),ts=m.ts,n=normalize(m.text);
+ const bucket=Math.floor(ts/60000)*60000;addCount(timelineBuckets,bucket);
+ for(const raw of (m.text.match(/https?:\/\/[^\s]+/gi)||[])){try{addCount(domainCounts,new URL(raw).hostname.toLowerCase())}catch{}}
+ const key=n.slice(0,180);if(key.length>=12){let c=duplicateClusters.get(key);if(!c){c={count:0,names:new Set(),times:[]};duplicateClusters.set(key,c)}c.count++;c.names.add(m.name);c.times.push(ts);c.times=c.times.filter(t=>ts-t<=prefs.coordWindow)}
+ const u=users.get(m.name);if(u){u.recent=u.recent.filter(t=>ts-t<=prefs.burstWindow);if(u.recent.length>=prefs.burstCount&&!m.flags.includes("Rapid posting burst")){m.flags.push("Rapid posting burst");u.burst++;addCount(patternCounts,"Rapid posting burst")}}
+}
+function buildDossiers(){return [...users.values()].map(u=>{const s=scoreUser(u);return {username:u.name,channel:videoTitle,observedMessages:u.count,firstObserved:new Date(u.first).toISOString(),lastObserved:new Date(u.last).toISOString(),averageInterCommentGapMs:u.gaps.length?u.gaps.reduce((a,b)=>a+b,0)/u.gaps.length:null,behaviorRiskScore:s.score,scoreMeaning:"Observed-behavior indicator only; not a probability or identity/personality assessment",indicators:s.indicators,moderatorReview:reviewLabels.get(u.name)||{status:"unreviewed",note:""},evidence:u.messages.map(x=>({timestamp:new Date(x.ts).toISOString(),flags:x.flags}))}})}
+function downloadJson(filename,obj){download(filename,JSON.stringify(obj,null,2),"application/json")}
+$("exportDossiers").onclick=()=>downloadJson("trollscope-user-dossiers.json",buildDossiers());
+$("exportEvidence").onclick=()=>downloadJson("trollscope-evidence-log.json",{stream:videoTitle,generatedAt:new Date().toISOString(),notice:"Public chat evidence only; scores are not validated probabilities.",messages:messages.map(m=>({username:m.name,timestamp:new Date(m.ts).toISOString(),message:m.text,flags:m.flags}))});
+$("reviewLabels").onclick=()=>{$("reviewPanel").classList.remove("hidden");$("reviewUser").innerHTML=[...users.keys()].map(n=>'<option>'+esc(n)+'</option>').join("");loadReview()};
+function loadReview(){const n=$("reviewUser").value,r=reviewLabels.get(n)||{status:"unreviewed",note:""};$("reviewStatus").value=r.status;$("reviewNote").value=r.note}
+$("reviewUser").onchange=loadReview;$("closeReview").onclick=()=>$("reviewPanel").classList.add("hidden");
+$("saveReview").onclick=()=>{const n=$("reviewUser").value;if(!n)return;reviewLabels.set(n,{status:$("reviewStatus").value,note:$("reviewNote").value.slice(0,300),updatedAt:new Date().toISOString()});renderAdvanced();$("streamNote").textContent="Moderator review label saved for this scan."};
+$("exportHistory").onclick=()=>{try{downloadJson("trollscope-channel-history.json",JSON.parse(localStorage.getItem("trollscope.history."+channelKey)||"{}"))}catch{downloadJson("trollscope-channel-history.json",{})}};
+$("deleteHistory").onclick=()=>{if(!channelKey){$("streamNote").textContent="Load a stream for this channel first.";return}if(confirm("Permanently delete this channel's saved TrollScope history from this browser?")){localStorage.removeItem("trollscope.history."+channelKey);renderUsers();$("streamNote").textContent="This browser's saved history for the selected channel was deleted."}};
+["burstWindow","burstCount","similarityThreshold","coordWindow"].forEach(id=>$(id).addEventListener("change",renderAdvanced));
+const priorAddMessage=addMessage;
+addMessage=function(m){priorAddMessage(m);const last=messages[messages.length-1];updateAdvancedForMessage(last);renderAdvanced();renderUsers()};
+function exportSingleDossier(name){const d=buildDossiers().find(x=>x.username===name);if(d)downloadJson("trollscope-"+name.replace(/[^a-z0-9_-]/gi,"_")+"-dossier.json",d)}
+$("users").addEventListener("click",e=>{const row=e.target.closest("tr");if(!row)return;const name=row.querySelector("td b")?.textContent;if(name&&users.has(name)&&confirm("Export an individual evidence-based dossier for "+name+"?"))exportSingleDossier(name)});
+
 loadAccounts();
 </script></body></html>
