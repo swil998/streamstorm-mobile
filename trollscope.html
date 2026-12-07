@@ -293,11 +293,17 @@ assess=function(text){
 };
 const originalAddMessageLanguage=addMessage;
 addMessage=function(m){
+ // The YouTube API chat item contains author/text/published_at, not our
+ // locally calculated flags. Read the analyzed record created by addMessage.
  originalAddMessageLanguage(m);
- const u=users.get(m.author||"Viewer");if(!u)return;
- u.languageFlags=(u.languageFlags||0)+m.flags.filter(x=>x.startsWith("Language: ")).length;
- u.severeLanguage=(u.severeLanguage||0)+m.flags.filter(x=>x==="Language: Threats / harmful language"||x==="Language: Racist / hateful language").length;
- u.flaggedMessages=(u.flaggedMessages||0)+(m.flags.length?1:0);
+ const record=messages[messages.length-1];
+ if(!record)return;
+ const u=users.get(record.name);if(!u)return;
+ const flags=Array.isArray(record.flags)?record.flags:[];
+ const languageFlags=flags.filter(x=>typeof x==="string"&&x.startsWith("Language: "));
+ u.languageFlags=(u.languageFlags||0)+languageFlags.length;
+ u.severeLanguage=(u.severeLanguage||0)+languageFlags.filter(x=>x==="Language: Threats / harmful language"||x==="Language: Racist / hateful language").length;
+ u.flaggedMessages=(u.flaggedMessages||0)+(flags.length?1:0);
  renderLanguageIntel();
 };
 const originalScoreLanguage=scoreUser;
