@@ -44,8 +44,10 @@ TrollScope ──┘       ├─ local processing (dedupe, rules, cache, aggreg
 - Authenticated `POST /api/uae/process` currently supports `task_type: "dedupe_ids"`.
 - The local task validates a maximum of 2,000 identifiers, removes duplicates and reports input/unique/duplicate counts.
 - The response identifies `provider: "local"` and `external_request: false`.
-- The dashboard's local-router self-test uses synthetic IDs and makes no YouTube request or quota-consuming call.
-- This first task is a working foundation, not yet a general-purpose AI router or a full StreamStorm/TrollScope integration.
+- The dashboard self-tests use synthetic IDs and chat messages and make no YouTube request or quota-consuming call.
+- `analyze_chat_batch` accepts up to 2,000 message records and returns deterministic review signals for duplicate IDs, repeated text, links and unusually high capitalization. It does not assign intent or a punitive risk score.
+- Message text is processed in memory for the response and is not written to UAE telemetry or the D1 event ledger.
+- These local tasks are a working foundation, not yet a general-purpose AI router or a full StreamStorm/TrollScope integration.
 
 ## Remaining rollout
 - **Phase 3 expansion:** Add deterministic local processing, cache and queue metrics; connect suitable app tasks behind feature flags without changing existing flows.
