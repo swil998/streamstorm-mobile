@@ -1,0 +1,29 @@
+import fs from "node:fs";
+import vm from "node:vm";
+import assert from "node:assert/strict";
+
+const worker = fs.readFileSync("functions/[[path]].js", "utf8");
+const page = fs.readFileSync("uae.html", "utf8");
+const docs = fs.readFileSync("docs/UAE_ARCHITECTURE.md", "utf8");
+
+assert.match(worker, /CREATE TABLE IF NOT EXISTS uae_api_events/);
+assert.match(worker, /p==="\/api\/uae\/status"/);
+assert.match(worker, /p==="\/api\/uae\/process"/);
+assert.match(worker, /task_type!=="dedupe_ids"/);
+assert.match(worker, /external_request:false/);
+assert.match(worker, /scheduleUaeEvent\(context,env,a\.s\.sid/);
+assert.doesNotMatch(worker.match(/CREATE TABLE IF NOT EXISTS uae_api_events[^;]+/)?.[0] || "", /token|message_text|payload/i);
+
+const inlineScripts = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
+assert.ok(inlineScripts.length > 0, "UAE dashboard must contain its client script");
+for (const [index, match] of inlineScripts.entries()) {
+  new vm.Script(match[1], { filename: `uae-inline-${index + 1}.js` });
+}
+assert.match(page, /\/api\/uae\/status/);
+assert.match(page, /\/api\/uae\/process/);
+assert.match(page, /localTest/);
+assert.match(page, /does not send YouTube requests or consume quota/i);
+assert.match(docs, /monitor-only/i);
+assert.match(docs, /dedupe_ids/);
+
+console.log("UAE static validation passed: worker routes, telemetry schema, dashboard scripts and rollout safeguards.");
