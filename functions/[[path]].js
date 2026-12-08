@@ -68,7 +68,7 @@ if(p==="/api/uae/process"&&request.method==="POST"){
    const normalized=textValue.toLowerCase().replace(/\s+/g," ").trim(),flags=[];
    const count=(repeatText.get(normalized)||0)+1;repeatText.set(normalized,count);
    if(count>1)flags.push("Repeated message text");
-   if(/https?:\/\/i.test(textValue)){flags.push("Contains a link");linkCount++}
+   if(textValue.toLowerCase().includes("http://")||textValue.toLowerCase().includes("https://")){flags.push("Contains a link");linkCount++}
    const letters=textValue.replace(/[^A-Za-z]/g,"");
    if(letters.length>=12&&letters===letters.toUpperCase()){flags.push("Unusually high capitalization");allCapsCount++}
    records.push({id:id||null,author,text:textValue,flags});
