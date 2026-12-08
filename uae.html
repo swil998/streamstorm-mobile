@@ -12,7 +12,7 @@
 <div class="tile"><b class="good">Active</b><span>Existing YouTube API request count, HTTP status and latency telemetry</span></div>
 <div class="tile"><b class="good">Active</b><span>Per-session activity ledger in the existing D1 database</span></div>
 <div class="tile"><b class="good">Active</b><span>30-day telemetry retention cleanup</span></div>
-<div class="tile"><b>Next</b><span>Local-first task gateway and feature-flagged provider adapters</span></div>
+<div class="tile"><b>Next</b><span>Local-only task router with duplicate-ID filtering</span></div>
 <div class="tile"><b>Not enabled</b><span>Automatic routing, AI provider failover and quota-unit tracking</span></div>
 <div class="tile"><b>Unchanged</b><span>StreamStorm/TrollScope core operations and production deployment</span></div>
 </div></section>
@@ -26,7 +26,7 @@ function render(data){
  $("providers").innerHTML="";for(const p of data.providers||[]){const box=document.createElement("div");box.className="tile";const title=document.createElement("b");title.textContent=p.label;const state=document.createElement("span");state.textContent="Status: "+p.state+" · Quota: "+p.quota_units+" · Reset: "+p.reset_time;box.append(title,state);$("providers").append(box)}
  const rows=data.endpoints||[];if(!rows.length){$("endpointTable").textContent="No API calls recorded in the last 24 hours yet."}else{const table=document.createElement("table"),head=document.createElement("tr");for(const h of ["Endpoint","Requests","OK","Errors","Avg. ms"]){const th=document.createElement("th");th.textContent=h;head.append(th)}table.append(head);for(const r of rows){const tr=document.createElement("tr");for(const v of [r.endpoint,r.requests,r.successes||0,r.errors||0,r.avg_latency_ms||0]){const td=document.createElement("td");td.textContent=v;tr.append(td)}table.append(tr)}$("endpointTable").innerHTML="";$("endpointTable").append(table)}
  $("events").innerHTML="";for(const e of data.recent||[]){$("events").append(eventLine(new Date(e.created_at).toLocaleString()+" · "+e.provider+" · "+e.endpoint+" · HTTP "+e.status+" · "+e.latency_ms+" ms"+(e.error_code?" · "+e.error_code:""),e.status>=400?"bad":""))}if(!data.recent?.length)$("events").append(eventLine("No events recorded yet.","muted"));
- $("statusLine").textContent="Connected · UAE telemetry is running in monitor-only mode. Routing is not active."; $("modeBadge").textContent="PHASE 2 · TELEMETRY CONNECTED";
+ $("statusLine").textContent="Connected · telemetry is running. Local task routing is ready; external provider routing remains disabled."; $("modeBadge").textContent="PHASE 2+3 · LOCAL ROUTER READY";
 }
 async function refresh(){ $("statusLine").textContent="Refreshing UAE telemetry…";try{const d=await getJson("/api/uae/status");render(d)}catch(e){$("statusLine").textContent="UAE status unavailable: "+e.message;$("modeBadge").textContent="SESSION / SERVICE CHECK REQUIRED"}}
 $("refresh").onclick=refresh;
