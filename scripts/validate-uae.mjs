@@ -40,10 +40,10 @@ assert.match(app, /task_type:"analyze_chat_batch"/);
 
 
 for (const [label, html] of [["StreamStorm", app], ["TrollScope", trollscope]]) {
-  const blocks = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  const blocks = html.split("<script>").slice(1).map(part => part.split("</script>")[0]);
   assert.ok(blocks.length > 0, label + " must contain a client script");
-  for (const [index, match] of blocks.entries()) {
-    new vm.Script(match[1], { filename: label.toLowerCase() + "-inline-" + (index + 1) + ".js" });
+  for (const [index, script] of blocks.entries()) {
+    new vm.Script(script, { filename: label.toLowerCase() + "-inline-" + (index + 1) + ".js" });
   }
 }
 
