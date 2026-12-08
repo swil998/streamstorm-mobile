@@ -22,7 +22,7 @@ for (const [index, match] of inlineScripts.entries()) {
 assert.match(page, /\/api\/uae\/status/);
 assert.match(page, /\/api\/uae\/process/);
 assert.match(page, /localTest/);
-assert.match(page, /does not send YouTube requests or consume quota/i);
+assert.match(page, /does not send test messages or consume YouTube quota/i);
 assert.match(docs, /monitor-only/i);
 assert.match(docs, /dedupe_ids/);
 
