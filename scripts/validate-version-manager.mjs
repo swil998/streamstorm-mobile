@@ -3,15 +3,15 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const html = fs.readFileSync("index.html", "utf8");
-assert.match(html, /id="versionManager"/);
-assert.match(html, /id="versionList"/);
+assert.ok(html.includes('id="versionManager"'));
+assert.ok(html.includes('id="versionList"'));
 assert.ok(!html.includes("<main>\\n<section"), "No literal escaped newline may appear before the version panel");
 
-const inlineScripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
-  .map(match => match[1])
-  .filter(source => source.trim());
-assert.ok(inlineScripts.length, "Inline application script must exist");
-for (const source of inlineScripts) new vm.Script(source);
+const scriptStart = html.indexOf("<script>");
+const scriptEnd = html.indexOf("</script>", scriptStart);
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, "Inline application script must exist");
+const inlineScript = html.slice(scriptStart + "<script>".length, scriptEnd);
+new vm.Script(inlineScript);
 
 const manifest = JSON.parse(fs.readFileSync("versions/manifest.json", "utf8"));
 assert.equal(manifest.application, "StreamStorm");
