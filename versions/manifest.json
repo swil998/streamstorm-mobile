@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "application": "StreamStorm",
+  "current_development": "v9-version-manager",
+  "policy": "A catalog entry is informational. Opening a preview does not activate or replace production.",
+  "versions": [
+    {
+      "id": "v2.0-production",
+      "label": "StreamStorm 2.0 — Production baseline",
+      "description": "Known main-branch baseline. Open only to inspect the deployed production application.",
+      "status": "production reference",
+      "preview_url": "https://streamstorm-mobile.pages.dev"
+    },
+    {
+      "id": "revision-8",
+      "label": "Revision 8 — TrollScope and chat views",
+      "description": "Revision 8 branch. Cloudflare Pages reported a successful Pages deployment, but the actual preview URL still needs verification. Workers Builds also reported a failed check.",
+      "status": "preview URL unverified",
+      "preview_url": ""
+    },
+    {
+      "id": "v9-version-manager",
+      "label": "Version 9 — Version Manager",
+      "description": "New development branch containing the initial version-library interface. Not approved for production.",
+      "status": "development — not deployed",
+      "preview_url": ""
+    }
+  ]
+}
