@@ -75,10 +75,11 @@ async function loadVersionLibrary(){
    const input=document.createElement("input");input.type="url";input.placeholder="Optional verified preview URL";input.value=saved[v.id]||v.preview_url||"";input.setAttribute("aria-label","Preview URL for "+(v.label||v.id));
    const row=document.createElement("div");row.className="row";
    const save=document.createElement("button");save.className="secondary";save.textContent="Save preview link";
-   save.onclick=()=>{const value=input.value.trim();if(value){try{const u=new URL(value);if(u.protocol!=="https:")throw Error();saved[v.id]=u.href;}catch{note.textContent="Enter a valid HTTPS preview address.";return;}}else delete saved[v.id];localStorage.setItem("streamstorm.versionPreviewUrls.v1",JSON.stringify(saved));note.textContent="Preview link saved on this device for "+(v.label||v.id)+".";};
-   const open=document.createElement("button");open.textContent="Open version";const url=saved[v.id]||v.preview_url||"";
-   open.disabled=!url;
-   open.onclick=()=>{try{const u=new URL(url);if(u.protocol!=="https:")throw Error();location.href=u.href;}catch{note.textContent="This version has no valid HTTPS preview URL yet.";}}
+   save.onclick=()=>{const value=input.value.trim();if(value){try{const u=new URL(value);if(u.protocol!=="https:")throw Error();saved[v.id]=u.href;}catch{note.textContent="Enter a valid HTTPS preview address.";return;}}else delete saved[v.id];localStorage.setItem("streamstorm.versionPreviewUrls.v1",JSON.stringify(saved));open.disabled=!getUrl();note.textContent="Preview link saved on this device for "+(v.label||v.id)+".";};
+   const open=document.createElement("button");open.textContent="Open version";
+   const getUrl=()=>saved[v.id]||v.preview_url||"";
+   open.disabled=!getUrl();
+   open.onclick=()=>{try{const u=new URL(getUrl());if(u.protocol!=="https:")throw Error();location.href=u.href;}catch{note.textContent="This version has no valid HTTPS preview URL yet.";}}
    row.append(save,open);card.append(title,desc,status,input,row);host.append(card);
   }
   note.textContent="Loaded "+(data.versions||[]).length+" version records. Preview links saved here are local to this browser.";
