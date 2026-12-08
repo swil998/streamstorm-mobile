@@ -6,6 +6,7 @@ const worker = fs.readFileSync("functions/[[path]].js", "utf8");
 const page = fs.readFileSync("uae.html", "utf8");
 const docs = fs.readFileSync("docs/UAE_ARCHITECTURE.md", "utf8");
 const trollscope = fs.readFileSync("trollscope.html", "utf8");
+const app = fs.readFileSync("index.html", "utf8");
 
 assert.match(worker, /CREATE TABLE IF NOT EXISTS uae_api_events/);
 assert.match(worker, /p==="\/api\/uae\/status"/);
@@ -34,5 +35,7 @@ assert.match(docs, /dedupe_ids/);
 assert.match(trollscope, /Analyze loaded chat with UAE/);
 assert.match(trollscope, /task_type:"analyze_chat_batch"/);
 assert.match(trollscope, /messages.push\(\{id:m.id/);
+assert.match(app, /Analyze loaded chat with UAE/);
+assert.match(app, /task_type:"analyze_chat_batch"/);
 
 console.log("UAE static validation passed: worker routes, telemetry schema, dashboard scripts and rollout safeguards.");
