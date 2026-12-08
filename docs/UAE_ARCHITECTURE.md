@@ -1,7 +1,7 @@
 # Intelligent Unlimited Access Engine (UAE)
 Shared API control plane for StreamStorm and TrollScope.
 
-**Status:** Foundation only. No provider credentials, provider calls, database migrations, production deployment, or production configuration changes.
+**Status:** Phase 2 telemetry implementation staged. Existing YouTube API calls are instrumented for non-sensitive request counts, HTTP status and latency. UAE remains monitor-only: no API routing, provider credentials, quota bypass, production deployment, or changes to existing application behavior.
 
 ## Goal
 Maximize practical free/low-cost capacity by routing each task to an authorized provider or local processor. "Unlimited" is an operational goal, not a promise of unlimited third-party service.
