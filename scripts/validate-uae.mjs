@@ -38,4 +38,13 @@ assert.match(trollscope, /messages.push\(\{id:m.id/);
 assert.match(app, /Analyze loaded chat with UAE/);
 assert.match(app, /task_type:"analyze_chat_batch"/);
 
-console.log("UAE static validation passed: worker routes, telemetry schema, dashboard scripts and rollout safeguards.");
+
+for (const [label, html] of [["StreamStorm", app], ["TrollScope", trollscope]]) {
+  const blocks = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  assert.ok(blocks.length > 0, label + " must contain a client script");
+  for (const [index, match] of blocks.entries()) {
+    new vm.Script(match[1], { filename: label.toLowerCase() + "-inline-" + (index + 1) + ".js" });
+  }
+}
+
+console.log("UAE validation passed: worker syntax, app scripts, local routes, dashboard, StreamStorm and TrollScope integration.");
