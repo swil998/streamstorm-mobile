@@ -27,7 +27,7 @@
 </section>
 <section class="card"><h2>Activity console</h2><div class="feed" id="feed" aria-live="polite"><div class="event">[SYSTEM] Chaos control room initialized. Awaiting activation.</div></div><div class="row"><button class="alt" id="clearFeed">CLEAR CONSOLE</button><button class="alt" id="export">EXPORT ACTIVITY LOG</button></div></section>
 <section class="card"><h2>Interchangeable operation</h2><p class="muted">Your connected YouTube accounts are shared with Standard StreamStorm. The selected account is remembered between the two pages in this browser tab. The standard dashboard and Chaos remain separate interfaces; switching pages does not disconnect your Google account.</p></section>
-<footer>StreamStorm Chaos · Simulation is local · Live operations require your authorized YouTube account</footer>
+<footer>StreamStorm Chaos · Simulation is local · Live operations require your authorized YouTube account<div style="margin-top:12px"><a href="/legal.html" style="display:inline-block;padding:9px 14px;border:1px solid #65d6c5;border-radius:9px;background:#18272b;color:#a9f4e7;text-decoration:none;font-weight:750">Legal Disclaimer</a></div></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),KEY="streamstorm.activeAccount.v1";let mode="sim",active=false,paused=false,simTimer=null,simCount=0,liveChatId="",pollTimer=null,livePageToken="",seen=new Set(),log=[];
