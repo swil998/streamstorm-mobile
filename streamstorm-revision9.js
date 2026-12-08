@@ -32,7 +32,7 @@ function updateProcessStatus(){
  const entered=!!$("video")?.value?.trim();
  const chat=$("chatStatus")?.textContent||"Idle";
  const check=note.includes("Step 1")?"In progress":note.includes("Could not")||note.includes("Enter a valid")?"Needs attention":note.includes("Step 2")||note.includes("Step 3")||note.startsWith("Monitoring:")?"Passed":"Waiting";
- ps.textContent="1. Stream selection: "+(entered?"Link entered":"No link entered")+".\n2. Stream check: "+check+".\n3. Live chat: "+chat+" · "+($("count")?.textContent||"0")+" messages loaded.\n\nDetails: "+(note||"Waiting for a livestream.");
+ const next="1. Stream selection: "+(entered?"Link entered":"No link entered")+".\n2. Stream check: "+check+".\n3. Live chat: "+chat+" · "+($("count")?.textContent||"0")+" messages loaded.\n\nDetails: "+(note||"Waiting for a livestream.");if(ps.textContent!==next)ps.textContent=next
 }
 new MutationObserver(updateProcessStatus).observe(document.querySelector("main"),{subtree:true,childList:true,characterData:true,attributes:true});
 updateProcessStatus();
