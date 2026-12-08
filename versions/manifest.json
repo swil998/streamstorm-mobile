@@ -15,15 +15,15 @@
       "id": "revision-8",
       "label": "Revision 8 — TrollScope and chat views",
       "description": "Revision 8 branch. Cloudflare Pages reported a successful Pages deployment, but the actual preview URL still needs verification. Workers Builds also reported a failed check.",
-      "status": "preview URL unverified",
-      "preview_url": ""
+      "status": "Cloudflare Pages preview verified; Workers Builds check failed",
+      "preview_url": "https://feature-trollscope-v8-stream.streamstorm-mobile.pages.dev"
     },
     {
       "id": "v9-version-manager",
       "label": "Version 9 — Version Manager",
-      "description": "New development branch containing the initial version-library interface. Not approved for production.",
-      "status": "development — not deployed",
-      "preview_url": ""
+      "description": "Version 9 development branch with the Application Versions panel. Preview deployment verified. Not approved for production.",
+      "status": "Cloudflare Pages preview verified; CI validation passed",
+      "preview_url": "https://feature-streamstorm-v9-versi.streamstorm-mobile.pages.dev"
     }
   ]
 }
