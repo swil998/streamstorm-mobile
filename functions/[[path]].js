@@ -65,10 +65,10 @@ if(p==="/api/uae/process"&&request.method==="POST"){
    const id=String(item.id??"").slice(0,128),author=String(item.author??"Viewer").trim().slice(0,80)||"Viewer",textValue=String(item.text??"").slice(0,2000).trim();
    if(!textValue){invalid++;continue}
    if(id&&seen.has(id)){duplicateCount++;continue}if(id)seen.add(id);
-   const normalized=textValue.toLowerCase().replace(/\\s+/g," ").trim(),flags=[];
+   const normalized=textValue.toLowerCase().replace(/\s+/g," ").trim(),flags=[];
    const count=(repeatText.get(normalized)||0)+1;repeatText.set(normalized,count);
    if(count>1)flags.push("Repeated message text");
-   if(/https?:\\/\\//i.test(textValue)){flags.push("Contains a link");linkCount++}
+   if(/https?:\/\/i.test(textValue)){flags.push("Contains a link");linkCount++}
    const letters=textValue.replace(/[^A-Za-z]/g,"");
    if(letters.length>=12&&letters===letters.toUpperCase()){flags.push("Unusually high capitalization");allCapsCount++}
    records.push({id:id||null,author,text:textValue,flags});
