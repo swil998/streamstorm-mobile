@@ -20,3 +20,5 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run
       - name: Validate UAE routes and dashboard
         run: node scripts/validate-uae.mjs
+      - name: Validate Version Manager and catalog
+        run: node scripts/validate-version-manager.mjs
