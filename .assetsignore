@@ -1,0 +1,14 @@
+# Keep repository internals and server source out of the public asset bucket.
+.git/
+.github/
+docs/
+scripts/
+functions/
+node_modules/
+worker.js
+wrangler.toml
+schema.sql
+package.json
+package-lock.json
+README*
+.env*
