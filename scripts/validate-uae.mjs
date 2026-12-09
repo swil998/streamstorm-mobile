@@ -37,6 +37,8 @@ assert.match(docs, /dedupe_ids/);
 assert.match(trollscope, /Analyze loaded chat with UAE/);
 assert.match(trollscope, /task_type:"analyze_chat_batch"/);
 assert.match(trollscope, /messages.push\(\{id:m.id/);
+assert.match(trollscope, /u\.recent=Array\.isArray\(u\.recent\)\?u\.recent:\[\]/, "TrollScope normalizes legacy recent-message arrays before polling");
+assert.match(trollscope, /messages\.filter\(m=>Array\.isArray\(m\.flags\)/, "TrollScope tolerates incomplete imported message flags");
 assert.match(app, /Analyze loaded chat with UAE/);
 assert.match(app, /task_type:"analyze_chat_batch"/);
 assert.match(app, /LIVEOPS/);
