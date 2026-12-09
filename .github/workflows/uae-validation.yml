@@ -1,0 +1,24 @@
+name: Validate Intelligent UAE
+on:
+  push:
+    branches: [feature/intelligent-unlimited-access-engine]
+  pull_request:
+    branches: [feature/streamstorm-v9-version-manager]
+jobs:
+  uae-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Worker and Pages Function syntax
+        run: node --check worker.js && node --input-type=module --check < "functions/[[path]].js"
+      - name: Smoke-test Worker routes and static asset fallback
+        run: node scripts/test-worker-entry.mjs
+      - name: Validate Cloudflare Workers build configuration
+        run: npx --yes wrangler@4 deploy --dry-run
+      - name: Validate UAE routes and dashboard
+        run: node scripts/validate-uae.mjs
+      - name: Validate Version Manager and catalog
+        run: node scripts/validate-version-manager.mjs
