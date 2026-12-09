@@ -30,7 +30,7 @@ let sharedChatBus=null,sharedChatKey="",sharedChatOwner=(crypto.randomUUID?crypt
 function stopSharedChat(){if(sharedChatHeartbeat)clearInterval(sharedChatHeartbeat);sharedChatHeartbeat=null;if(sharedChatKey){try{const lease=JSON.parse(localStorage.getItem(sharedChatKey)||"null");if(lease?.owner===sharedChatOwner)localStorage.removeItem(sharedChatKey)}catch{}}if(sharedChatBus){try{sharedChatBus.close()}catch{}}sharedChatBus=null;sharedChatKey="";sharedChatWaiter=null}
 async function sharedChatBatch(url,fetcher){
  if(!("BroadcastChannel"in window))return fetcher(url);
- const u=new URL(url,location.origin),account=u.searchParams.get("account_id")||selectedAccountId||accountId||"default",chat=u.searchParams.get("live_chat_id")||"",key="ss.chat.lease.v1:"+account+":"+chat;
+ const u=new URL(url,location.origin),account=u.searchParams.get("account_id")||selectedAccountId||"default",chat=u.searchParams.get("live_chat_id")||"",key="ss.chat.lease.v1:"+account+":"+chat;
  if(!chat)return fetcher(url);
  if(sharedChatKey!==key){stopSharedChat();sharedChatKey=key;sharedChatBus=new BroadcastChannel("ss.chat.v1:"+account+":"+chat);sharedChatBus.onmessage=e=>{const m=e.data||{};if(!sharedChatWaiter)return;if(m.kind==="batch"){const w=sharedChatWaiter;sharedChatWaiter=null;clearTimeout(w.timer);w.resolve(m.data)}else if(m.kind==="error"){const w=sharedChatWaiter;sharedChatWaiter=null;clearTimeout(w.timer);const err=new Error(m.message||"Shared chat receiver failed.");err.code=m.code||null;err.retryAfterMs=m.retryAfterMs||15000;w.reject(err)}}}
  let lease=null;try{lease=JSON.parse(localStorage.getItem(key)||"null")}catch{}
