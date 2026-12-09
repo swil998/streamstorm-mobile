@@ -4,4 +4,4 @@ compatibility_date = "2026-12-04"
 [[d1_databases]]
 binding = "DB"
 database_name = "streamstorm-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "82c9f849-be89-4109-8acd-e69f8105d481"
