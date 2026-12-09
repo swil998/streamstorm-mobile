@@ -42,7 +42,7 @@ assert.match(app, /task_type:"analyze_chat_batch"/);
 assert.match(app, /LIVEOPS/);
 assert.match(app, /min="0.1"/);
 assert.match(app, /up to 10 packages/);
-const liveopsScripts = [...liveops.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+const liveopsScripts = [...liveops.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 assert.ok(liveopsScripts.length > 0, "LiveOps must contain a client script");
 for (const [index, match] of liveopsScripts.entries()) new vm.Script(match[1], { filename: `liveops-inline-${index + 1}.js` });
 assert.match(liveops, /Quick response studio/);
