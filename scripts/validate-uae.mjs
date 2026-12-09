@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 const worker = fs.readFileSync("functions/[[path]].js", "utf8");
 const page = fs.readFileSync("uae.html", "utf8");
 const docs = fs.readFileSync("docs/UAE_ARCHITECTURE.md", "utf8");
+const liveops = fs.readFileSync("liveops.html", "utf8");
+const liveopsDocs = fs.readFileSync("docs/LIVEOPS.md", "utf8");
 const trollscope = fs.readFileSync("trollscope.html", "utf8");
 const app = fs.readFileSync("index.html", "utf8");
 
@@ -37,6 +39,18 @@ assert.match(trollscope, /task_type:"analyze_chat_batch"/);
 assert.match(trollscope, /messages.push\(\{id:m.id/);
 assert.match(app, /Analyze loaded chat with UAE/);
 assert.match(app, /task_type:"analyze_chat_batch"/);
+assert.match(app, /LIVEOPS/);
+assert.match(app, /min="0.1"/);
+assert.match(app, /up to 10 packages/);
+const liveopsScripts = [...liveops.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+assert.ok(liveopsScripts.length > 0, "LiveOps must contain a client script");
+for (const [index, match] of liveopsScripts.entries()) new vm.Script(match[1], { filename: `liveops-inline-${index + 1}.js` });
+assert.match(liveops, /Quick response studio/);
+assert.match(liveops, /Mute \/ hide/);
+assert.match(liveops, /Block/);
+assert.match(liveops, /Report/);
+assert.match(liveops, /never auto-posts/);
+assert.match(liveopsDocs, /human-directed/i);
 
 
 for (const [label, html] of [["StreamStorm", app], ["TrollScope", trollscope]]) {
