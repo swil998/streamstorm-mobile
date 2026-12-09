@@ -15,15 +15,15 @@
 </div>
 <section class="card" id="chaosPackage">
 <h2>Chaos message package</h2>
-<p class="muted">Build a prepared sequence. Simulation can repeat for a selected number of cycles or continuously until stopped. Live Operations runs one finite pass and asks you to approve each individual message before it is sent.</p>
-<label for="chaosLines">Messages (one per line; up to 5)</label><textarea id="chaosLines" maxlength="1200" placeholder="Message one\nMessage two\nMessage three"></textarea>
+<p class="muted">Build a prepared sequence of up to 50 distinct messages. Simulation can repeat for a selected number of cycles or continuously until stopped. Live Operations sends one reviewed pass; each message still requires your individual approval and YouTube's own sending limits apply.</p>
+<label for="chaosLines">Messages (one per line; up to 50)</label><textarea id="chaosLines" maxlength="12000" placeholder="Message one\nMessage two\nMessage three"></textarea>
 <div class="grid">
 <div><label for="chaosCycles">Simulation repetitions</label><select id="chaosCycles"><option value="1">Once</option><option value="2">2 cycles</option><option value="5">5 cycles</option><option value="10">10 cycles</option><option value="0">Continuous — until stopped</option></select></div>
-<div><label for="chaosDelay">Delay between messages (seconds)</label><input id="chaosDelay" type="number" min="1" max="300" value="2"></div>
+<div><label for="chaosDelay">Interval between messages (seconds)</label><input id="chaosDelay" type="number" min="0.1" max="300" step="0.1" value="0.1"></div>
 </div>
 <div class="stats" style="margin-top:12px"><div class="stat"><b id="pkgCycle">0</b><small>CYCLE</small></div><div class="stat"><b id="pkgSent">0</b><small>MESSAGES PROCESSED</small></div><div class="stat"><b id="pkgState">IDLE</b><small>PACKAGE STATUS</small></div></div>
 <div class="row"><button id="pkgStart">START PACKAGE</button><button class="alt" id="pkgPause" disabled>PAUSE</button><button class="alt" id="pkgResume" disabled>RESUME</button><button class="danger" id="pkgStop" disabled>STOP PACKAGE</button></div>
-<p class="muted" id="pkgNote">Simulation repetition is local. Live mode is limited to one finite, individually approved pass.</p>
+<p class="muted" id="pkgNote">Simulation repetition is local. Live messages require individual approval and remain subject to YouTube's permitted sending rate.</p>
 </section>
 <section class="card"><h2>Activity console</h2><div class="feed" id="feed" aria-live="polite"><div class="event">[SYSTEM] Chaos control room initialized. Awaiting activation.</div></div><div class="row"><button class="alt" id="clearFeed">CLEAR CONSOLE</button><button class="alt" id="export">EXPORT ACTIVITY LOG</button></div></section>
 <section class="card"><h2>Interchangeable operation</h2><p class="muted">Your connected YouTube accounts are shared with Standard StreamStorm. The selected account is remembered between the two pages in this browser tab. The standard dashboard and Chaos remain separate interfaces; switching pages does not disconnect your Google account.</p></section>
@@ -73,11 +73,10 @@ async function pkgStep(){
 $("pkgStart").onclick=()=>{
  if(!active){$("pkgNote").textContent="Activate Chaos first.";return;}
  pkgLines=[...new Set($("chaosLines").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
- if(!pkgLines.length||pkgLines.length>5||pkgLines.some(x=>x.length>200)){$("pkgNote").textContent="Enter 1–5 distinct messages, each no longer than 200 characters.";return;}
+ if(!pkgLines.length||pkgLines.length>50||pkgLines.some(x=>x.length>200)){$("pkgNote").textContent="Enter 1–50 distinct messages, each no longer than 200 characters.";return;}
  if(mode==="live"&&!liveChatId){$("pkgNote").textContent="Load an active livestream first.";return;}
  pkgMaxCycles=mode==="sim"?Number($("chaosCycles").value):1;
- const minDelay=mode==="live"?30:1;
- pkgDelayMs=Math.max(minDelay,Math.min(300,Number($("chaosDelay").value)||2))*1000;
+ pkgDelayMs=Math.max(0.1,Math.min(300,Number($("chaosDelay").value)||0.1))*1000;
  $("chaosDelay").value=pkgDelayMs/1000;
  if(mode==="live"&&!confirm("Start one finite pass? You will be asked to approve every message individually. Live messages cannot be recalled after YouTube accepts them."))return;
  if(mode==="sim"&&!confirm("Start this local simulation package"+(pkgMaxCycles===0?" continuously until stopped":" for "+pkgMaxCycles+" cycle(s)")+"? No messages will be posted to YouTube."))return;
