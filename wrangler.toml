@@ -1,7 +1,13 @@
-name = "streamstorm"
+name = "streamstorm-mobile"
+main = "worker.js"
 compatibility_date = "2026-12-04"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "streamstorm-db"
 database_id = "82c9f849-be89-4109-8acd-e69f8105d481"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/auth/*", "/health"]
