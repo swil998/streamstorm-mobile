@@ -12,7 +12,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check Cloudflare Pages Function syntax
-        run: node --input-type=module --check < "functions/[[path]].js"
+      - name: Check Worker and Pages Function syntax
+        run: node --check worker.js && node --input-type=module --check < "functions/[[path]].js"
+      - name: Smoke-test Worker routes and static asset fallback
+        run: node scripts/test-worker-entry.mjs
+      - name: Validate Cloudflare Workers build configuration
+        run: npx --yes wrangler@4 deploy --dry-run
       - name: Validate UAE routes and dashboard
         run: node scripts/validate-uae.mjs
