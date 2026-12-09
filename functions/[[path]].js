@@ -44,7 +44,7 @@ const u=new URL("https://www.googleapis.com/youtube/v3/"+path);for(const[k,v]of 
 function parseJsonStreamObjects(raw){
  const out=[];let start=-1,depth=0,inString=false,escape=false;
  for(let i=0;i<raw.length;i++){const c=raw[i];if(start<0){if(c==="{"){start=i;depth=1;inString=false;escape=false}continue}
-  if(inString){if(escape)escape=false;else if(c==="\\\\")escape=true;else if(c==='"')inString=false;continue}
+  if(inString){if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')inString=false;continue}
   if(c==='"'){inString=true;continue}if(c==="{")depth++;else if(c==="}"){depth--;if(depth===0){const piece=raw.slice(start,i+1);try{out.push(JSON.parse(piece))}catch{}start=-1}}
  }
  return out;
