@@ -14,5 +14,7 @@ jobs:
           node-version: "22"
       - name: Check Pages Function syntax
         run: node --input-type=module --check < "functions/[[path]].js"
+      - name: Test TrollScope polling regression guard
+        run: node scripts/test-trollscope-polling.mjs
       - name: Verify app files
         run: test -s index.html && test -s functions/\[\[path\]\].js && test -s schema.sql && test -s wrangler.toml && test -s manifest.webmanifest && test -s sw.js && test -s icon.svg
