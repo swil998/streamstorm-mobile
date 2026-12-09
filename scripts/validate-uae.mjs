@@ -62,3 +62,7 @@ for (const [label, html] of [["StreamStorm", app], ["TrollScope", trollscope]]) 
 }
 
 console.log("UAE validation passed: worker syntax, app scripts, local routes, dashboard, StreamStorm and TrollScope integration.");
+
+const wrangler = fs.readFileSync("wrangler.toml", "utf8");
+assert.match(wrangler, /database_id\s*=\s*"[0-9a-f-]{36}"/);
+assert.doesNotMatch(wrangler, /REPLACE_WITH_D1_DATABASE_ID/);
