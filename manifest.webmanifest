@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "StreamStorm 2.0",
-  "short_name": "StreamStorm",
+  "name": "StreamStorm 3.0",
+  "short_name": "StreamStorm 3.0",
   "description": "A human-controlled YouTube livestream moderation dashboard.",
   "start_url": "/",
   "scope": "/",
@@ -9,6 +9,11 @@
   "background_color": "#101827",
   "theme_color": "#101827",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

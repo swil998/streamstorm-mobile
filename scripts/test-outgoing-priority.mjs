@@ -36,3 +36,14 @@ for (const [index, match] of scripts.entries()) {
   console.log("Main dashboard script " + (index + 1) + ": syntax OK");
 }
 console.log("Outgoing priority regression checks passed.");
+
+assert.doesNotMatch(main, /packageQueue\.length\s*>=\s*500|packageQueue\.length\s*\+\s*lines\.length\s*>\s*500/,
+  "Outgoing queue must not impose an arbitrary 500-message cap.");
+assert.doesNotMatch(main, /new Set\(\$\("packageLines"\)|new Set\(lines\)/,
+  "Intentional duplicate messages must be preserved.");
+assert.doesNotMatch(main, /packageDurationTimer|packageDuration/,
+  "Outgoing queue must not have an arbitrary maximum run time.");
+assert.doesNotMatch(main, /confirm\("Send this message/,
+  "Single-message sends must not require per-message approval.");
+assert.match(main, /START SENDING QUEUE/,
+  "The operator starts the queued batch with one explicit action.");

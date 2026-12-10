@@ -1,4 +1,4 @@
-# StreamStorm 2.0
+# StreamStorm 3.0
 
 A responsive YouTube livestream moderation dashboard for Android and desktop browsers.
 
@@ -22,12 +22,14 @@ See [CLOUDFLARE_SETUP.md](CLOUDFLARE_SETUP.md) for the existing `streamstorm-mob
 - Google OAuth 2.0 authorization-code flow.
 - Encrypted server-side token storage and automatic access-token refresh.
 - Live livestream chat monitoring.
-- Individually reviewed, human-approved chat messages.
+- Direct single-message sending and operator-started sequential message queues with no per-message approval or app-imposed queue cap.
+- Outgoing-message priority: incoming chat monitoring yields while a send queue is active.
+- Explicit duplicate messages and their order are preserved; uncertain delivery is never silently retried.
 - Responsive mobile dashboard, TrollScope, LiveOps and UAE modules.
 - Version history and a direct entry point to Cloudflare deployment rollback.
 
 ## Security and use
-Only use accounts you own or are authorized to operate. Every outgoing message requires explicit user confirmation. No spam, mass posting, fake viewers, account rotation, cookie scraping, or moderation evasion.
+Only use accounts you own or are authorized to operate. The operator initiates single sends or starts a queued batch. No per-message confirmation is required. YouTube API and chat enforcement remain authoritative. No spam, mass posting, fake viewers, account rotation, cookie scraping, or moderation evasion.
 
 ## Limits
-Cloudflare Free-tier quotas and YouTube API quota/policy limits apply. No unlimited operation is promised. Do not upgrade or add billing without explicit approval.
+The in-memory queue is limited only by available device/browser memory. Individual messages must remain within YouTube's 200-character message limit. Cloudflare Free-tier quotas and YouTube API quota/policy limits apply. No unlimited operation is promised. Do not upgrade or add billing without explicit approval.
