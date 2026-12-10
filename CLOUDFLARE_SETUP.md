@@ -1,39 +1,65 @@
-# StreamStorm — no-subscription deployment
+# StreamStorm — Cloudflare Workers deployment
 
-Use Cloudflare Pages Free + Pages Functions (Workers Free) + D1 Free. The free tier has usage caps; it is not unlimited.
+This repository is configured as the existing **Cloudflare Worker** named `streamstorm-mobile`, using Workers Builds, static assets, a Worker entry point, and D1. Do not create a Pages project for this repository and do not use `wrangler pages deploy`.
 
-## A. Connect GitHub to Cloudflare Pages
-1. Create/sign in to Cloudflare and remain on the Free plan.
-2. Workers & Pages → Create → Pages → Connect to Git.
-3. Select `swil998/streamstorm-mobile`.
-4. Framework preset: None. Build command: leave blank. Build output directory: `/` (or `.`, project root).
-5. Deploy. Pages should serve root `index.html` and discover `functions/`.
+## A. Verify Workers Builds settings
+1. Open Cloudflare → Workers & Pages → `streamstorm-mobile` → Settings → Builds.
+2. Confirm the connected GitHub repository is `swil998/streamstorm-mobile`.
+3. Production branch: `main`.
+4. Build command: leave blank (there is no frontend build step).
+5. Deploy command: `npx wrangler deploy`.
+6. Keep Worker Previews disabled until the preview database schema has been applied and preview configuration is verified.
+7. Confirm the Worker name remains `streamstorm-mobile`, matching `wrangler.toml`.
 
-## B. Create free D1 database
-1. Cloudflare → Storage & Databases → D1 → Create database, name it `streamstorm-db`.
-2. Open its Console and run the SQL in `schema.sql`.
-3. Copy its database ID. Replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.toml` and commit.
-4. Pages project → Settings → Functions → D1 database bindings. Add binding name `DB`, select `streamstorm-db`, save and redeploy.
+Workers Builds stores the deploy and preview commands in Cloudflare Settings → Builds; they are not controlled by `wrangler.toml`. The deploy command must not be set to `npx wrangler pages deploy` or a Pages command.
 
-## C. Add encrypted environment secrets
-Pages project → Settings → Environment variables → Production. Add:
+## B. Production D1
+1. Cloudflare → Storage & Databases → D1 → confirm the production database is `streamstorm-db`.
+2. Confirm its ID matches the production `[[d1_databases]]` binding in `wrangler.toml`.
+3. Confirm the schema from `schema.sql` has been applied.
+4. Do not change or recreate the production database during this correction.
+
+## C. Preview D1 — isolated from production
+A separate preview database has been created by the operator:
+- Name: `streamstorm-db-preview`
+- Database ID: `1c6aea79-37aa-43ab-b194-00aeb9fa826b`
+
+The feature branch `feature/adaptive-outgoing-priority-livechat` now has a `[[previews.d1_databases]]` binding for `DB` in `wrangler.toml` pointing to this preview database. The top-level production binding remains unchanged and continues to point to `streamstorm-db`.
+
+Before enabling Worker Previews:
+1. Open the preview database in Cloudflare → D1 → `streamstorm-db-preview`.
+2. Open its SQL Console and apply the contents of the repository's `schema.sql` file to this preview database only.
+3. Verify the expected tables exist: `sessions`, `accounts`, and `auth_flows`.
+4. Only after schema application and configuration checks, enable Worker Previews and use `npx wrangler preview` as the preview command.
+5. Keep preview secrets separate from production secrets where applicable.
+
+Never run the preview schema against the production database as part of this setup.
+
+## D. Runtime secrets
+In Cloudflare → Worker → Settings → Variables and Secrets, configure:
 - `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET` (encrypted secret)
-- `SESSION_SECRET` (encrypted secret; long random string)
-- `TOKEN_ENCRYPTION_KEY` (encrypted secret; base64 encoding of 32 random bytes)
+- `GOOGLE_CLIENT_SECRET` (secret)
+- `SESSION_SECRET` (secret; long random value)
+- `TOKEN_ENCRYPTION_KEY` (secret; base64 encoding of 32 random bytes)
 
-Generate encryption key locally: `python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"`. Never send secrets in chat or commit them to GitHub.
+Never send secrets in chat or commit them to GitHub. Keep the existing production secrets unchanged during this deployment correction.
 
-## D. Google OAuth
-1. In Google Cloud Console, enable YouTube Data API v3.
-2. Create OAuth Client ID → Web application.
-3. Add your Cloudflare Pages domain (e.g. `https://YOURPROJECT.pages.dev`) as an authorized JavaScript origin.
-4. Add exact redirect URI: `https://YOURPROJECT.pages.dev/auth/callback`.
-5. Configure OAuth consent screen; if Testing, add your Google account as a test user.
-6. Put client ID and client secret in Cloudflare Pages environment variables. Never put secrets in this repository.
+## E. Google OAuth
+1. Enable YouTube Data API v3 in Google Cloud Console.
+2. Create an OAuth Client ID → Web application.
+3. Add the production Worker domain as an authorized JavaScript origin.
+4. Add the exact redirect URI `https://YOUR_WORKER_DOMAIN/auth/callback`.
+5. If the OAuth consent screen is in Testing, add the authorized Google account as a test user.
+6. Keep client secrets only in Cloudflare Worker secrets.
 
-## E. Test
-Open the Pages URL, connect Google, authorize YouTube access, load an active livestream URL, and test chat monitoring. Outgoing messages always require explicit review and confirmation.
+## F. Verify before promotion
+1. Confirm GitHub validation passes for the latest branch commit.
+2. If previews are enabled, test the preview with the separate preview D1 and preview secrets.
+3. On Android, verify login, stream loading, incoming chat, TrollScope, outgoing message confirmation, cancellation, and emergency stop.
+4. Only then merge to `main` and confirm the production deployment is healthy.
 
-## Free-tier limits
-Cloudflare currently documents a Free Workers quota of 100,000 requests/day and D1 Free quotas of 5 million rows read/day and 100,000 rows written/day. Exceeding quotas may pause service until reset. YouTube has separate API quota and policy limits. No unlimited operation is promised. Do not upgrade or add billing. If prompted for a payment method or paid plan, stop.
+## Version rollback
+Open the StreamStorm dashboard → **VERSIONS** → **OPEN DEPLOYMENTS & SWITCH VERSION**. In Cloudflare, open the Worker → Deployments, choose a previous successful version, and select Rollback. Cloudflare creates a new deployment routing 100% of traffic to the selected version. Rollbacks do not revert D1 data or other external resources; review schema compatibility first.
+
+## Limits
+Cloudflare Free-tier quotas and YouTube API quota/policy limits apply. No unlimited operation is promised. Do not upgrade or add billing. If prompted for a paid plan or payment method, stop.
