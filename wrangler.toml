@@ -12,8 +12,5 @@ directory = "."
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/auth/*", "/health"]
 
-# Worker Previews must use a separate D1 database. Replace this placeholder
-# with the ID of streamstorm-db-preview before enabling preview builds.
-[[previews.d1_databases]]
-binding = "DB"
-database_id = "00000000-0000-4000-8000-000000000000"
+# Do not configure Worker Preview D1 until a separate preview database
+# has been created and its real database ID is available.
