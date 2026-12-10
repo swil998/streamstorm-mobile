@@ -8,7 +8,7 @@ This repository is configured as the existing **Cloudflare Worker** named `strea
 3. Production branch: `main`.
 4. Build command: leave blank (there is no frontend build step).
 5. Deploy command: `npx wrangler deploy`.
-6. If Worker Previews are enabled, Preview command: `npx wrangler preview`.
+6. Keep Worker Previews disabled until the separate preview D1 database described below exists and is configured.
 7. Confirm the Worker name remains `streamstorm-mobile`, matching `wrangler.toml`.
 
 Workers Builds stores the deploy and preview commands in Cloudflare Settings → Builds; they are not controlled by `wrangler.toml`. The deploy command must not be set to `npx wrangler pages deploy` or a Pages command.
@@ -20,11 +20,12 @@ Workers Builds stores the deploy and preview commands in Cloudflare Settings →
 4. Do not change or recreate the production database during this correction.
 
 ## C. Separate preview D1 — required before enabling Worker Previews
-Preview builds must not write to the production database.
+Preview builds must never write to the production database.
 1. Create a separate D1 database named `streamstorm-db-preview`.
 2. Apply `schema.sql` to that preview database.
-3. Copy its ID into `[[previews.d1_databases]]` in `wrangler.toml`, replacing `REPLACE_WITH_PREVIEW_D1_DATABASE_ID`.
-4. Until this is configured, keep Worker Preview builds disabled. Production deployment uses the separate top-level production D1 binding and is not affected by the preview binding.
+3. Only after creation, add a `[[previews.d1_databases]]` binding for `DB` in `wrangler.toml`, using the actual UUID returned by Cloudflare. Do not use a guessed or placeholder UUID.
+4. Configure the Workers Builds Preview command as `npx wrangler preview` only after the real preview binding exists.
+5. Until these steps are complete, keep Worker Preview builds disabled. The production D1 binding remains the top-level `[[d1_databases]]` entry and must not be replaced.
 
 ## D. Runtime secrets
 In Cloudflare → Worker → Settings → Variables and Secrets, configure:
