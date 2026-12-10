@@ -16,6 +16,8 @@ assert.match(backend, /d\.__youtube_response_ms=youtubeResponseMs/,
   "The API must expose actual upstream YouTube response time.");
 assert.match(backend, /youtube_response_ms:d\.__youtube_response_ms/,
   "The outgoing message endpoint must return the measured response time.");
+assert.equal(/id="quotaSaver" type="checkbox" checked/.test(main), false, "Live chat monitoring should start by default unless the operator explicitly enables quota saver mode.");
+assert.match(main, /if\(!\$\("quotaSaver"\)\.checked\)\$\("startMonitoring"\)\.click\(\)/, "Loading a stream should automatically start live chat monitoring by default.");
 assert.match(main, /function pauseIncomingForOutgoing\(/,
   "Outgoing queue must pause incoming chat monitoring.");
 assert.match(main, /streamstorm\.outgoingPriority\.v1/,
