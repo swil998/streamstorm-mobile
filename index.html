@@ -225,7 +225,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   const writeStore=()=>{if(!activeId)return false;try{const all=readStore();all[activeId]=lists;localStorage.setItem(STORE_KEY,JSON.stringify(all));return true}catch{$id("channelListHint").textContent="Browser storage is unavailable; changes may not persist.";return false}};
   const normalize=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==="object"&&typeof v.name==="string"):[];
   function loadAccount(){
-    const next=String(window.selectedAccountId||"");
+    const next=String(sessionStorage.getItem("streamstorm.activeAccount.v1")||"");
     activeId=next;
     if(!activeId){lists={moderated:[],frequent:[]};renderAll();$id("channelStorageNote").textContent="Connect and select a YouTube account to view or edit its private lists.";return}
     const all=readStore(),saved=all[activeId];
