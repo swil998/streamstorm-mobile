@@ -16,14 +16,14 @@ body.light-theme .notice{background:#fff6e7;color:#694914}
 </style></head><body><header><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:180px"><h1>StreamStorm 3.1.1</h1><p>Mobile-first livestream moderation and outgoing message console</p></div><button type="button" onclick="location.href='/chaos.html'" style="background:#ff4d8d;color:#210916">CHAOS</button><button type="button" onclick="location.href='/trollscope.html'" style="background:#65d6c5;color:#071b1b">TROLLSCOPE</button><button type="button" onclick="location.href='/liveops.html'" class="secondary">LIVEOPS</button><button type="button" onclick="location.href='/uae.html'" class="secondary">UAE</button><button type="button" onclick="location.href='/versions.html'" class="secondary">VERSIONS</button><button type="button" id="themeToggle" class="secondary">Light theme</button></div></header><main>
 <section class="card"><div class="row" style="margin:0;align-items:center"><div style="flex:1"><h2 style="margin:0 0 6px">Account connection</h2><span class="badge"><i class="dot" id="dot"></i><span id="status">Checking connection…</span></span></div><button id="connect">Add YouTube account</button><button class="secondary" id="logout" disabled>Remove selected</button></div><p class="muted" id="accountNote">Add one or more authorized YouTube accounts. Each account signs in separately through Google.</p><label for="accountSelect">Active moderation account</label><select id="accountSelect" disabled><option value="">No accounts connected</option></select><p class="muted" id="accountHelp">Choose which connected account this console will use. To moderate simultaneously with another account, open a second console in another tab and select a different account there.</p><div class="row"><button class="secondary" id="newConsole" type="button">Open another moderation console</button></div><div class="notice">StreamStorm is an authorized moderation and community-management dashboard. You control when messages are sent. Queued messages are sent sequentially without per-message approval or app-imposed queue caps. YouTube platform limits and enforcement remain authoritative.</div></section>
 <section class="card" id="moderatedChannels">
-  <div class="channel-head"><div><h2>Channels I Moderate</h2><p class="muted" id="channelListHint">Keep a personal, editable list of the channels you help moderate.</p></div><span class="badge" id="moderatedChannelCount">0 CHANNELS</span></div>
-  <div class="channel-add">
-    <label for="newModeratedChannel">Add a channel</label>
-    <input id="newModeratedChannel" maxlength="100" placeholder="Channel name" autocomplete="off">
-    <div class="row"><button type="button" id="addModeratedChannel">Add channel</button></div>
-  </div>
-  <div id="moderatedChannelList" class="channel-list" aria-live="polite"><p class="muted">No channels added yet.</p></div>
-  <p class="channel-storage-note">Your list is saved in this browser on this device. It is editable here and is not yet synced between devices or accounts.</p>
+  <div class="channel-head"><div><h2>Channels I Moderate</h2><p class="muted" id="channelListHint">Keep an editable list of the channels you help moderate.</p></div><span class="badge" id="moderatedChannelCount">0 CHANNELS</span></div>
+  <div class="channel-add"><label for="newModeratedChannel">Add a channel you moderate</label><input id="newModeratedChannel" maxlength="100" placeholder="Channel name" autocomplete="off"><div class="row"><button type="button" id="addModeratedChannel">Add channel</button></div></div>
+  <div id="moderatedChannelList" class="channel-list" aria-live="polite"><p class="muted">Select a YouTube account to view its list.</p></div>
+  <hr>
+  <div class="channel-head"><div><h2>Frequently Visited Channels</h2><p class="muted">A separate quick-reference list for channels you visit often.</p></div><span class="badge" id="frequentChannelCount">0 CHANNELS</span></div>
+  <div class="channel-add"><label for="newFrequentChannel">Add a frequently visited channel</label><input id="newFrequentChannel" maxlength="100" placeholder="Channel name" autocomplete="off"><div class="row"><button type="button" id="addFrequentChannel">Add frequently visited</button></div></div>
+  <div id="frequentChannelList" class="channel-list" aria-live="polite"><p class="muted">Select a YouTube account to view its list.</p></div>
+  <p class="channel-storage-note" id="channelStorageNote">Lists are kept separately for each connected YouTube account in this browser on this device. They are not synced to other devices.</p>
 </section>
 <section class="card" id="systemMonitor"><div class="row" style="align-items:center;margin-top:0"><div style="flex:1"><h2 style="margin:0 0 5px">System monitor</h2><p class="muted" style="margin:0">Live browser/device resource indicators. Browser memory is shown only where the browser exposes it.</p></div><span class="badge" id="resourceSupport">Checking device</span></div><div class="stats" style="margin-top:12px"><div class="stat"><b id="ramValue">—</b><small>JS HEAP / DEVICE MEMORY</small></div><div class="stat"><b id="cpuValue">—</b><small>LOGICAL CPU CORES</small></div><div class="stat"><b id="sessionValue">—</b><small>CONNECTED CHANNELS</small></div><div class="stat"><b id="memoryValue">—</b><small>HEAP LIMIT</small></div></div><p class="muted" id="resourceNote">Reading available device information…</p></section>
 <div class="grid"><section class="card"><h2>1 · Choose a livestream</h2><label for="video">YouTube livestream URL</label><input id="video" placeholder="https://www.youtube.com/watch?v=…" inputmode="url"><div class="row"><button id="load" disabled>Load livestream</button><button id="startMonitoring" class="secondary" disabled>Start chat monitoring</button><button class="secondary" id="stop" disabled>Stop monitoring</button></div><label style="display:flex;align-items:center;gap:9px;color:var(--text)"><input id="quotaSaver" type="checkbox" style="width:auto;margin:0"> Pause incoming chat to conserve API quota</label><p class="muted">When enabled, loading a stream does not start continuous chat retrieval. You can still send individual messages and message packages. Start chat monitoring only when you need to read/analyze incoming messages. TrollScope scans only when you press START LIVE ANALYSIS.</p><p class="muted" id="streamNote">Add a YouTube account, then enter a currently live video URL with chat enabled.</p><div class="stats"><div class="stat"><b id="count">0</b><small>MESSAGES LOADED</small></div><div class="stat"><b id="chatStatus">Idle</b><small>CHAT STATUS</small></div></div></section>
@@ -215,22 +215,62 @@ setInterval(updateSystemMonitor,5000);
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}
 </script><script src="/streamstorm-revision9.js?v=9.3"></script>
 <script>
-(()=>{
-  const CHANNEL_KEY="streamstorm.moderatedChannels.v1";
+(()=> {
+  const STORE_KEY="streamstorm.channelLists.byAccount.v2";
+  const LEGACY_KEY="streamstorm.moderatedChannels.v1";
   const $id=id=>document.getElementById(id);
-  const readChannels=()=>{try{const v=JSON.parse(localStorage.getItem(CHANNEL_KEY)||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x==="object"):[]}catch{return[]}};
-  let channels=readChannels();
-  const saveChannels=()=>{try{localStorage.setItem(CHANNEL_KEY,JSON.stringify(channels));renderChannels()}catch{$id("channelListHint").textContent="Browser storage is unavailable; changes may not persist."}};
   const make=(tag,attrs={},value="")=>{const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs))if(k==="class")el.className=v;else el.setAttribute(k,v);if(value)el.textContent=value;return el};
-  function renderChannels(){const list=$id("moderatedChannelList"),count=$id("moderatedChannelCount");if(!list||!count)return;count.textContent=channels.length+ (channels.length===1?" CHANNEL":" CHANNELS");list.replaceChildren();if(!channels.length){list.append(make("p",{class:"muted"},"No channels added yet. Add the channels you help moderate above."));return}
-    channels.forEach((item,index)=>{const card=make("div",{class:"channel-entry"});const nameLabel=make("label",{},"Channel name");const name=make("input",{type:"text",maxlength:"100",value:item.name||"", "aria-label":"Channel name"});name.value=item.name||"";name.addEventListener("change",()=>{channels[index].name=name.value.trim();saveChannels()});const urlLabel=make("label",{},"Channel URL (optional)");const url=make("input",{type:"url",placeholder:"https://www.youtube.com/@channel",maxlength:"300","aria-label":"Channel URL"});url.value=item.url||"";url.addEventListener("change",()=>{channels[index].url=url.value.trim();saveChannels()});const notesLabel=make("label",{},"Notes (optional)");const notes=make("textarea",{"aria-label":"Channel notes",maxlength:"1000",placeholder:"Moderator role, contact notes, reminders…"});notes.value=item.notes||"";notes.addEventListener("change",()=>{channels[index].notes=notes.value;saveChannels()});const actions=make("div",{class:"row"});const remove=make("button",{type:"button",class:"delete-channel"},"Remove channel");remove.addEventListener("click",()=>{channels.splice(index,1);saveChannels()});actions.append(remove);card.append(nameLabel,name,urlLabel,url,notesLabel,notes,actions);list.append(card)});
+  let activeId="",lists={moderated:[],frequent:[]};
+  const readStore=()=>{try{const v=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return{}}};
+  const writeStore=()=>{if(!activeId)return false;try{const all=readStore();all[activeId]=lists;localStorage.setItem(STORE_KEY,JSON.stringify(all));return true}catch{$id("channelListHint").textContent="Browser storage is unavailable; changes may not persist.";return false}};
+  const normalize=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==="object"&&typeof v.name==="string"):[];
+  function loadAccount(){
+    const next=String(window.selectedAccountId||"");
+    activeId=next;
+    if(!activeId){lists={moderated:[],frequent:[]};renderAll();$id("channelStorageNote").textContent="Connect and select a YouTube account to view or edit its private lists.";return}
+    const all=readStore(),saved=all[activeId];
+    if(saved&&typeof saved==="object")lists={moderated:normalize(saved.moderated),frequent:normalize(saved.frequent)};
+    else{
+      lists={moderated:[],frequent:[]};
+      // One-time migration: legacy unscoped moderator entries are assigned only to
+      // the currently selected account, never copied into other account profiles.
+      try{const legacy=JSON.parse(localStorage.getItem(LEGACY_KEY)||"null");if(Array.isArray(legacy)){lists.moderated=normalize(legacy);localStorage.removeItem(LEGACY_KEY);}}catch{}
+      writeStore();
+    }
+    renderAll();
   }
-  $id("addModeratedChannel")?.addEventListener("click",()=>{const input=$id("newModeratedChannel"),name=input.value.trim();if(!name){input.focus();return}channels.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),name,url:"",notes:""});input.value="";saveChannels();input.focus()});
-  $id("newModeratedChannel")?.addEventListener("keydown",e=>{if(e.key==="Enter")$id("addModeratedChannel").click()});
-  window.addEventListener("storage",e=>{if(e.key===CHANNEL_KEY){channels=readChannels();renderChannels()}});renderChannels();
+  function renderList(kind){
+    const isFrequent=kind==="frequent",list=$id(isFrequent?"frequentChannelList":"moderatedChannelList"),count=$id(isFrequent?"frequentChannelCount":"moderatedChannelCount");
+    if(!list||!count)return;
+    const items=lists[kind];count.textContent=items.length+(items.length===1?" CHANNEL":" CHANNELS");list.replaceChildren();
+    if(!activeId){list.append(make("p",{class:"muted"},"Select a connected YouTube account above to manage this account's list."));return}
+    if(!items.length){list.append(make("p",{class:"muted"},isFrequent?"No frequently visited channels added yet.":"No moderated channels added yet."));return}
+    items.forEach((item,index)=>{
+      const card=make("div",{class:"channel-entry"});
+      const nameLabel=make("label",{},"Channel name"),name=make("input",{type:"text",maxlength:"100","aria-label":"Channel name"});name.value=item.name||"";
+      name.addEventListener("change",()=>{lists[kind][index].name=name.value.trim();writeStore();renderCounts()});
+      const urlLabel=make("label",{},"Channel URL (optional)"),url=make("input",{type:"url",placeholder:"https://www.youtube.com/@channel",maxlength:"300","aria-label":"Channel URL"});url.value=item.url||"";
+      url.addEventListener("change",()=>{lists[kind][index].url=url.value.trim();writeStore()});
+      const notesLabel=make("label",{},"Notes (optional)"),notes=make("textarea",{maxlength:"1000","aria-label":"Channel notes",placeholder:"Optional notes or reminders…"});notes.value=item.notes||"";
+      notes.addEventListener("change",()=>{lists[kind][index].notes=notes.value;writeStore()});
+      const actions=make("div",{class:"row"}),remove=make("button",{type:"button",class:"delete-channel"},"Remove channel");
+      remove.addEventListener("click",()=>{lists[kind].splice(index,1);writeStore();renderAll()});
+      actions.append(remove);card.append(nameLabel,name,urlLabel,url,notesLabel,notes,actions);list.append(card);
+    });
+  }
+  function renderCounts(){for(const [kind,id] of [["moderated","moderatedChannelCount"],["frequent","frequentChannelCount"]])$id(id).textContent=lists[kind].length+(lists[kind].length===1?" CHANNEL":" CHANNELS")}
+  function renderAll(){renderList("moderated");renderList("frequent")}
+  function add(kind,inputId){const input=$id(inputId),name=input.value.trim();if(!activeId){$id("channelStorageNote").textContent="Select a connected YouTube account before adding channels.";return}if(!name){input.focus();return}lists[kind].push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),name,url:"",notes:""});input.value="";writeStore();renderAll();input.focus()}
+  $id("addModeratedChannel")?.addEventListener("click",()=>add("moderated","newModeratedChannel"));
+  $id("addFrequentChannel")?.addEventListener("click",()=>add("frequent","newFrequentChannel"));
+  $id("newModeratedChannel")?.addEventListener("keydown",e=>{if(e.key==="Enter")add("moderated","newModeratedChannel")});
+  $id("newFrequentChannel")?.addEventListener("keydown",e=>{if(e.key==="Enter")add("frequent","newFrequentChannel")});
+  $id("accountSelect")?.addEventListener("change",()=>{loadAccount()});
+  window.addEventListener("storage",e=>{if(e.key===STORE_KEY||e.key===LEGACY_KEY)loadAccount()});
+  loadAccount();
 
-  const helpTextFor=(el)=>{const card=el.closest(".card");const heading=card?.querySelector("h2")?.textContent?.trim()||"StreamStorm control";const staticCopy=[...(card?.querySelectorAll("p.muted:not([id])")||[])].map(p=>p.textContent.trim()).filter(Boolean).join(" ");const action=(el.textContent||el.getAttribute("aria-label")||el.id||"This control").trim();return (action? action+". ":"")+ (staticCopy||("This control is part of the "+heading+" section. Use it to manage the related StreamStorm feature."));};
-  function addHelp(target,copy,hideSource=false){if(!target||target.dataset.helpAttached==="1")return;target.dataset.helpAttached="1";const toggle=make("button",{type:"button",class:"help-toggle","aria-label":"Information about this item","aria-expanded":"false"},"ⓘ");const box=make("div",{class:"help-box",hidden:""},copy);toggle.addEventListener("click",()=>{const open=box.hidden;box.hidden=!open;toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Hide information":"Information about this item")});target.insertAdjacentElement("afterend",toggle);toggle.insertAdjacentElement("afterend",box);if(hideSource)target.classList.add("help-source-collapsed")}
+  const helpTextFor=(el)=>{const card=el.closest(".card"),heading=card?.querySelector("h2")?.textContent?.trim()||"StreamStorm control",action=(el.textContent||el.getAttribute("aria-label")||el.id||"This control").trim();return action+". This control is part of the "+heading+" section. Use it to manage the related StreamStorm feature.";};
+  function addHelp(target,copy,hideSource=false){if(!target||target.dataset.helpAttached==="1")return;target.dataset.helpAttached="1";const toggle=make("button",{type:"button",class:"help-toggle","aria-label":"Information about this item","aria-expanded":"false"},"ⓘ"),box=make("div",{class:"help-box",hidden:""},copy);toggle.addEventListener("click",()=>{const open=box.hidden;box.hidden=!open;toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Hide information":"Information about this item")});target.insertAdjacentElement("afterend",toggle);toggle.insertAdjacentElement("afterend",box);if(hideSource)target.classList.add("help-source-collapsed")}
   document.querySelectorAll(".card p.muted:not([id])").forEach(p=>addHelp(p,p.textContent.trim(),true));
   document.querySelectorAll("main button:not(.help-toggle)").forEach(button=>addHelp(button,button.dataset.help||helpTextFor(button)));
   const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes){if(!(node instanceof Element))continue;if(node.matches("button:not(.help-toggle)"))addHelp(node,helpTextFor(node));node.querySelectorAll?.("button:not(.help-toggle)").forEach(b=>addHelp(b,helpTextFor(b)))}});
