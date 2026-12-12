@@ -77,16 +77,25 @@ async function sharedChatBatch(url,fetcher){
 
 function buttons(){$("load").disabled=!(connected&&selectedAccountId);$("logout").disabled=!(connected&&selectedAccountId);$("startMonitoring").disabled=!(connected&&selectedAccountId&&chatId)||monitoringActive;$("startChatFromPanel").disabled=!(connected&&selectedAccountId&&chatId)||monitoringActive;$("stop").disabled=!monitoringActive;document.querySelectorAll(".slot-send").forEach(b=>b.disabled=!(connected&&selectedAccountId&&chatId));const packageButton=$("startPackage");if(packageButton)packageButton.disabled=packageRunning||!(connected&&selectedAccountId&&chatId)}
 function videoId(raw){
- let value=String(raw||"").trim().replace(/^<|>$/g,"").replace(/[),.;]+$/g,"");
+ let value=String(raw??"").trim().replace(/&amp;/gi,"&").replace(/^<|>$/g,"");
  if(!value)return"";
+ // Accept a pasted URL surrounded by explanatory text or copied Markdown.
+ const embedded=value.match(/(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/[^\s<>"']+/i);
+ if(embedded)value=embedded[0];
+ value=value.replace(/[),.;!?]+$/g,"").trim();
+ // Also accept a bare YouTube video ID.
+ if(/^[A-Za-z0-9_-]{11}$/.test(value))return value;
  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value))value="https://"+value;
  try{
   const u=new URL(value),host=u.hostname.toLowerCase().replace(/^www\./,"");
-  if(host!=="youtu.be"&&host!=="youtube.com"&&!host.endsWith(".youtube.com"))return"";
+  const youtubeHost=host==="youtube.com"||host==="youtu.be"||host.endsWith(".youtube.com")||host==="youtube-nocookie.com"||host.endsWith(".youtube-nocookie.com");
+  if(!youtubeHost)return"";
+  const parts=u.pathname.split("/").filter(Boolean);
   let id="";
-  if(host==="youtu.be")id=u.pathname.split("/").filter(Boolean)[0]||"";
-  else if(u.pathname==="/watch")id=u.searchParams.get("v")||"";
-  else{const p=u.pathname.split("/").filter(Boolean);if(["live","shorts","embed","v"].includes(p[0]))id=p[1]||""}
+  if(host==="youtu.be")id=parts[0]||"";
+  else if(parts.length===0&&u.searchParams.has("v"))id=u.searchParams.get("v")||"";
+  else if(parts[0]==="watch")id=u.searchParams.get("v")||"";
+  else if(["live","shorts","embed","v"].includes(parts[0]))id=parts[1]||"";
   return/^[A-Za-z0-9_-]{6,20}$/.test(id)?id:"";
  }catch{return""}
 }
