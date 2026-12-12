@@ -76,7 +76,20 @@ async function sharedChatBatch(url,fetcher){
 }
 
 function buttons(){$("load").disabled=!(connected&&selectedAccountId);$("logout").disabled=!(connected&&selectedAccountId);$("startMonitoring").disabled=!(connected&&selectedAccountId&&chatId)||monitoringActive;$("startChatFromPanel").disabled=!(connected&&selectedAccountId&&chatId)||monitoringActive;$("stop").disabled=!monitoringActive;document.querySelectorAll(".slot-send").forEach(b=>b.disabled=!(connected&&selectedAccountId&&chatId));const packageButton=$("startPackage");if(packageButton)packageButton.disabled=packageRunning||!(connected&&selectedAccountId&&chatId)}
-function videoId(raw){try{const u=new URL(raw.trim());if(u.hostname==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";if(!/(^|\.)youtube\.com$/.test(u.hostname))return"";if(u.pathname==="/watch")return u.searchParams.get("v")||"";const p=u.pathname.split("/").filter(Boolean);return["live","shorts","embed"].includes(p[0])?(p[1]||""):""}catch{return""}}
+function videoId(raw){
+ let value=String(raw||"").trim().replace(/^<|>$/g,"").replace(/[),.;]+$/g,"");
+ if(!value)return"";
+ if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value))value="https://"+value;
+ try{
+  const u=new URL(value),host=u.hostname.toLowerCase().replace(/^www\./,"");
+  if(host!=="youtu.be"&&host!=="youtube.com"&&!host.endsWith(".youtube.com"))return"";
+  let id="";
+  if(host==="youtu.be")id=u.pathname.split("/").filter(Boolean)[0]||"";
+  else if(u.pathname==="/watch")id=u.searchParams.get("v")||"";
+  else{const p=u.pathname.split("/").filter(Boolean);if(["live","shorts","embed","v"].includes(p[0]))id=p[1]||""}
+  return/^[A-Za-z0-9_-]{6,20}$/.test(id)?id:"";
+ }catch{return""}
+}
 async function refresh(){try{const d=await request("/api/status");accounts=d.accounts||[];connected=accounts.length>0;if(!accounts.some(a=>a.account_id===selectedAccountId))selectedAccountId=accounts[0]?.account_id||"";sessionStorage.setItem("streamstorm.activeAccount.v1",selectedAccountId);const sel=$("accountSelect");sel.innerHTML="";if(!accounts.length){const o=document.createElement("option");o.value="";o.textContent="No accounts connected";sel.append(o)}else for(const a of accounts){const o=document.createElement("option");o.value=a.account_id;o.textContent=a.channel_name;sel.append(o)}sel.value=selectedAccountId;sel.disabled=!connected;state(accounts.length?accounts.length+" YouTube account"+(accounts.length===1?"":"s")+" connected":"No accounts connected",connected);$("accountNote").textContent=connected?"Connected accounts: "+accounts.map(a=>a.channel_name).join(" · "):"No YouTube accounts connected. Select Add YouTube account to begin.";buttons()}catch{state("Server connection unavailable");$("accountNote").textContent="The StreamStorm server is not responding. Try refreshing the page."}}
 $("connect").onclick=()=>location.href="/auth/start";$("newConsole").onclick=()=>window.open(location.href,"_blank","noopener");$("accountSelect").onchange=()=>{stop();selectedAccountId=$("accountSelect").value;sessionStorage.setItem("streamstorm.activeAccount.v1",selectedAccountId);chatId=null;pageToken="";$("chatStatus").textContent="Idle";$("streamNote").textContent="Account changed. Load the livestream again to monitor with this account.";buttons()};
 $("logout").onclick=async()=>{if(!selectedAccountId)return;if(!confirm("Remove "+($("accountSelect").selectedOptions[0]?.textContent||"this account")+" from StreamStorm?"))return;stop();try{await request("/auth/logout",{method:"POST",body:JSON.stringify({account_id:selectedAccountId})})}catch(e){$("accountNote").textContent=e.message}chatId=null;await refresh()};
