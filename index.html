@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08090d"><meta name="description" content="A human-controlled YouTube livestream moderation dashboard."><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><title>StreamStorm 3.1.2</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08090d"><meta name="description" content="A human-controlled YouTube livestream moderation dashboard."><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><title>StreamStorm 3.1.3</title>
 <style>
 :root{color-scheme:dark;--bg:#08090d;--panel:#11141c;--line:#303746;--text:#edf0f6;--muted:#9aa4b5;--blue:#a78bfa;--green:#55d6a3;--amber:#f0b968}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#242033 0%,#101119 42%,var(--bg) 78%);color:var(--text);font:15px system-ui,-apple-system,sans-serif;min-height:100vh}header{position:sticky;top:0;background:#090a10ed;border-bottom:1px solid var(--line);padding:16px;z-index:3}header,main{max-width:1050px;margin:auto}h1{font-size:23px;margin:0}header p,.muted{color:var(--muted);font-size:13px;line-height:1.55}header p{margin:4px 0 0}main{padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}h2{font-size:16px;margin:0 0 12px}.badge{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:30px;padding:7px 11px;font-size:12px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.dot.on{background:var(--green)}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid #405674;border-radius:10px;background:#090b12;color:var(--text);padding:12px;font:inherit}textarea{min-height:82px}button{border:0;border-radius:10px;background:var(--blue);color:#0c1830;padding:12px 15px;font-weight:750;font-size:14px;cursor:pointer}button.secondary{background:#242334;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}.notice{border-left:3px solid var(--amber);background:#302719;color:#ffe8c0;padding:11px;border-radius:8px;font-size:13px;line-height:1.5;margin-top:12px}.feed{min-height:220px;max-height:420px;overflow:auto;background:#090b11;border:1px solid var(--line);border-radius:11px;padding:7px}.msg{padding:9px;border-bottom:1px solid #23334b;font-size:13px;overflow-wrap:anywhere}.author{font-weight:700;color:#b8cbff}.time{color:#8396b4;font-size:11px;margin-right:8px}.stats{display:flex;gap:9px;flex-wrap:wrap}.stat{background:#151722;border:1px solid var(--line);border-radius:10px;padding:10px 13px;min-width:105px}.stat b{display:block;font-size:18px}.stat small{color:var(--muted);font-size:10px}.hidden{display:none}footer{text-align:center;color:var(--muted);font-size:12px;padding:12px 0 28px}
@@ -13,15 +13,15 @@ body.light-theme .notice{background:#fff6e7;color:#694914}
 
 /* Revision 3.1.1: moderator channel list and on-demand help */
 .channel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.channel-head h2{margin-bottom:5px}.channel-head .muted{margin:0}.channel-add{margin:12px 0}.channel-list{display:grid;gap:9px}.channel-picker{margin:10px 0}.channel-details{border:1px solid var(--line);border-radius:11px;padding:10px;background:#0d1018}.channel-details label{margin-top:8px}.channel-details input,.channel-details textarea{margin-top:4px}.channel-details textarea{min-height:58px}.channel-details .row{margin-top:8px}.light-theme .channel-details{background:#f7f8fc}.channel-storage-note{font-size:11px;color:var(--muted);margin:10px 0 0}.help-toggle{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:23px;height:23px;min-height:23px;padding:0;margin:3px 4px;border-radius:50%;border:1px solid var(--line);background:#25283a;color:#d9d5ff;font-size:13px;font-weight:800;flex:0 0 23px}.help-box{display:block;margin:6px 0 10px;padding:9px 11px;border:1px solid #51466f;border-left:3px solid var(--blue);border-radius:8px;background:#191626;color:var(--text);font-size:12px;line-height:1.55}.help-box[hidden]{display:none}.help-source-collapsed{display:none!important}.row .help-toggle{flex:0 0 23px;min-width:23px;align-self:center}.channel-entry .delete-channel{background:#6d2938;color:#fff}.light-theme .channel-entry{background:#f7f8fc}.light-theme .help-toggle{background:#eef0f6;color:#33304d}.light-theme .help-box{background:#f4f0ff;color:#252039;border-color:#c9bde9}
-</style></head><body><header><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:180px"><h1>StreamStorm 3.1.2</h1><p>Mobile-first livestream moderation and outgoing message console</p></div><button type="button" onclick="location.href='/chaos.html'" style="background:#ff4d8d;color:#210916">CHAOS</button><button type="button" onclick="location.href='/trollscope.html'" style="background:#65d6c5;color:#071b1b">TROLLSCOPE</button><button type="button" onclick="location.href='/liveops.html'" class="secondary">LIVEOPS</button><button type="button" onclick="location.href='/uae.html'" class="secondary">UAE</button><button type="button" onclick="location.href='/versions.html'" class="secondary">VERSIONS</button><button type="button" id="themeToggle" class="secondary">Light theme</button></div></header><main>
+</style></head><body><header><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:180px"><h1>StreamStorm 3.1.3</h1><p>Mobile-first livestream moderation and outgoing message console</p></div><button type="button" onclick="location.href='/chaos.html'" style="background:#ff4d8d;color:#210916">CHAOS</button><button type="button" onclick="location.href='/trollscope.html'" style="background:#65d6c5;color:#071b1b">TROLLSCOPE</button><button type="button" onclick="location.href='/liveops.html'" class="secondary">LIVEOPS</button><button type="button" onclick="location.href='/uae.html'" class="secondary">UAE</button><button type="button" onclick="location.href='/versions.html'" class="secondary">VERSIONS</button><button type="button" id="themeToggle" class="secondary">Light theme</button></div></header><main>
 <section class="card"><div class="row" style="margin:0;align-items:center"><div style="flex:1"><h2 style="margin:0 0 6px">Account connection</h2><span class="badge"><i class="dot" id="dot"></i><span id="status">Checking connection…</span></span></div><button id="connect">Add YouTube account</button><button class="secondary" id="logout" disabled>Remove selected</button></div><p class="muted" id="accountNote">Add one or more authorized YouTube accounts. Each account signs in separately through Google.</p><label for="accountSelect">Active moderation account</label><select id="accountSelect" disabled><option value="">No accounts connected</option></select><p class="muted" id="accountHelp">Choose which connected account this console will use. To moderate simultaneously with another account, open a second console in another tab and select a different account there.</p><div class="row"><button class="secondary" id="newConsole" type="button">Open another moderation console</button></div><div class="notice">StreamStorm is an authorized moderation and community-management dashboard. You control when messages are sent. Queued messages are sent sequentially without per-message approval or app-imposed queue caps. YouTube platform limits and enforcement remain authoritative.</div></section>
 <section class="card" id="moderatedChannels">
   <div class="channel-head"><div><h2>Channels I Moderate</h2><p class="muted" id="channelListHint">Keep an editable list of the channels you help moderate.</p></div><span class="badge" id="moderatedChannelCount">0 CHANNELS</span></div>
-  <div class="channel-add"><label for="newModeratedChannel">Add a channel you moderate</label><input id="newModeratedChannel" maxlength="100" placeholder="Channel name" autocomplete="off"><div class="row"><button type="button" id="addModeratedChannel">Add channel</button></div></div>
+  <div class="channel-add"><label for="newModeratedHandle">YouTube @handle (optional)</label><input id="newModeratedHandle" maxlength="100" placeholder="@channelhandle" autocomplete="off"><label for="newModeratedUrl">Channel link (optional)</label><input id="newModeratedUrl" maxlength="300" placeholder="https://www.youtube.com/@channelhandle" inputmode="url" autocomplete="url"><p class="muted">Enter an @handle, a YouTube channel link, or both.</p><div class="row"><button type="button" id="addModeratedChannel">Add channel</button></div></div>
   <div id="moderatedChannelList" class="channel-list" aria-live="polite"><p class="muted">Select a YouTube account to view its list.</p></div>
   <hr>
   <div class="channel-head"><div><h2>Frequently Visited Channels</h2><p class="muted">A separate quick-reference list for channels you visit often.</p></div><span class="badge" id="frequentChannelCount">0 CHANNELS</span></div>
-  <div class="channel-add"><label for="newFrequentChannel">Add a frequently visited channel</label><input id="newFrequentChannel" maxlength="100" placeholder="Channel name" autocomplete="off"><div class="row"><button type="button" id="addFrequentChannel">Add frequently visited</button></div></div>
+  <div class="channel-add"><label for="newFrequentHandle">YouTube @handle (optional)</label><input id="newFrequentHandle" maxlength="100" placeholder="@channelhandle" autocomplete="off"><label for="newFrequentUrl">Channel link (optional)</label><input id="newFrequentUrl" maxlength="300" placeholder="https://www.youtube.com/@channelhandle" inputmode="url" autocomplete="url"><p class="muted">Enter an @handle, a YouTube channel link, or both.</p><div class="row"><button type="button" id="addFrequentChannel">Add frequently visited</button></div></div>
   <div id="frequentChannelList" class="channel-list" aria-live="polite"><p class="muted">Select a YouTube account to view its list.</p></div>
   <p class="channel-storage-note" id="channelStorageNote">Lists are kept separately for each connected YouTube account in this browser on this device. They are not synced to other devices.</p>
 </section>
@@ -43,7 +43,7 @@ body.light-theme .notice{background:#fff6e7;color:#694914}
 <p class="muted" id="packageQueueStatus" aria-live="polite">Queue empty. Add as many messages as your device can hold. Nothing is sent until you tap START SENDING QUEUE.</p><div class="stats" id="sendPerformance" aria-live="polite"><div class="stat"><b id="sendLastMs">—</b><small>LAST YOUTUBE RESPONSE</small></div><div class="stat"><b id="sendAverageMs">—</b><small>AVERAGE RESPONSE</small></div><div class="stat"><b id="sendRate">0</b><small>ACCEPTED / MIN</small></div><div class="stat"><b id="sendBackoff">0 ms</b><small>ADAPTIVE WAIT</small></div></div><p class="muted" id="sendPerformanceNote">No outgoing messages measured yet. StreamStorm will pace from YouTube response time, with no fixed one-second delay.</p>
 <p class="muted" id="packageNote">YouTube controls the permitted sending rate. StreamStorm will not attempt to bypass platform limits. Sending can be cancelled at any time; messages already accepted cannot be recalled.</p></section>
 
-<section class="card"><h2>Privacy and use</h2><ul class="muted" style="padding-left:20px;line-height:1.7"><li>Google authorization happens on Google's website; never enter your password into StreamStorm.</li><li>OAuth tokens are encrypted on the server. Session cookies are HttpOnly and Secure.</li><li>Use only accounts you own or are authorized to operate.</li><li>Do not flood chats, impersonate viewers, evade moderation, or coordinate deceptive engagement.</li></ul></section><footer>StreamStorm 3.1.2 · Independent project · Not affiliated with Google or YouTube<div style="margin-top:12px"><a href="/legal.html" style="display:inline-block;padding:9px 14px;border:1px solid #65d6c5;border-radius:9px;background:#18272b;color:#a9f4e7;text-decoration:none;font-weight:750">Legal Disclaimer</a></div></footer></main>
+<section class="card"><h2>Privacy and use</h2><ul class="muted" style="padding-left:20px;line-height:1.7"><li>Google authorization happens on Google's website; never enter your password into StreamStorm.</li><li>OAuth tokens are encrypted on the server. Session cookies are HttpOnly and Secure.</li><li>Use only accounts you own or are authorized to operate.</li><li>Do not flood chats, impersonate viewers, evade moderation, or coordinate deceptive engagement.</li></ul></section><footer>StreamStorm 3.1.3 · Independent project · Not affiliated with Google or YouTube<div style="margin-top:12px"><a href="/legal.html" style="display:inline-block;padding:9px 14px;border:1px solid #65d6c5;border-radius:9px;background:#18272b;color:#a9f4e7;text-decoration:none;font-weight:750">Legal Disclaimer</a></div></footer></main>
 <script>
 const $=id=>document.getElementById(id);let connected=false,chatId=null,pageToken="",timer=null,seen=new Set(),total=0,accounts=[],selectedAccountId=sessionStorage.getItem("streamstorm.activeAccount.v1")||"",activeSendController=null,activeChatStreamController=null,monitoringActive=false,outgoingPriorityPause=false,resumeMonitoringAfterOutgoing=false,outgoingSendChain=Promise.resolve(),sendThrottleRetries=0,sendBackoffMs=0,sendMetrics={accepted:0,failed:0,lastMs:null,averageMs:null,startedAt:null};
 function state(s,on=false){$("status").textContent=s;$("dot").classList.toggle("on",on)}
@@ -234,64 +234,75 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   const $id=id=>document.getElementById(id);
   const make=(tag,attrs={},value="")=>{const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs))if(k==="class")el.className=v;else el.setAttribute(k,v);if(value)el.textContent=value;return el};
   let activeId="",lists={moderated:[],frequent:[]};
+  const selected={moderated:0,frequent:0};
   const readStore=()=>{try{const v=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch{return{}}};
-  const writeStore=()=>{if(!activeId)return false;try{const all=readStore();all[activeId]=lists;localStorage.setItem(STORE_KEY,JSON.stringify(all));return true}catch{$id("channelListHint").textContent="Browser storage is unavailable; changes may not persist.";return false}};
-  const normalize=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==="object"&&typeof v.name==="string"):[];
+  const writeStore=()=>{if(!activeId)return false;try{const all=readStore();all[activeId]=lists;localStorage.setItem(STORE_KEY,JSON.stringify(all));$id("channelStorageNote").textContent="Saved separately for this connected YouTube account on this device.";return true}catch{$id("channelStorageNote").textContent="Browser storage is unavailable; changes may not persist.";return false}};
+  const normalizeHandle=value=>{let v=String(value||"").trim();if(!v)return"";const match=v.match(/(?:https?:\\/\\/)?(?:www\\.|m\\.)?youtube\\.com\\/@([A-Za-z0-9._-]+)/i);if(match)v=match[1];v=v.replace(/^@/,"");return /^[A-Za-z0-9._-]{1,100}$/.test(v)?"@"+v:""};
+  const normalizeUrl=value=>{let v=String(value||"").trim();if(!v)return"";if(!/^https?:\\/\\//i.test(v))v="https://"+v;try{const u=new URL(v);if(!/(^|\\.)youtube\\.com$/i.test(u.hostname))return"";if(!/^\\/(?:@[^/]+|channel\\/[^/]+|c\\/[^/]+|user\\/[^/]+)/i.test(u.pathname))return"";return u.origin+u.pathname.replace(/\\/$/,"")}catch{return""}};
+  const normalize=x=>Array.isArray(x)?x.filter(v=>v&&typeof v==="object").map(v=>({id:String(v.id||Date.now()+Math.random()),name:String(v.name||""),handle:normalizeHandle(v.handle||""),url:normalizeUrl(v.url||""),notes:String(v.notes||"")})).filter(v=>v.name||v.handle||v.url):[];
+  const labelFor=item=>item.handle||item.name||item.url||"Unnamed channel";
   function loadAccount(){
-    const next=String(sessionStorage.getItem("streamstorm.activeAccount.v1")||"");
-    activeId=next;
+    activeId=String(sessionStorage.getItem("streamstorm.activeAccount.v1")||"");
     if(!activeId){lists={moderated:[],frequent:[]};renderAll();$id("channelStorageNote").textContent="Connect and select a YouTube account to view or edit its private lists.";return}
     const all=readStore(),saved=all[activeId];
     if(saved&&typeof saved==="object")lists={moderated:normalize(saved.moderated),frequent:normalize(saved.frequent)};
     else{
       lists={moderated:[],frequent:[]};
-      // One-time migration: legacy unscoped moderator entries are assigned only to
-      // the currently selected account, never copied into other account profiles.
-      try{const legacy=JSON.parse(localStorage.getItem(LEGACY_KEY)||"null");if(Array.isArray(legacy)){lists.moderated=normalize(legacy);localStorage.removeItem(LEGACY_KEY);}}catch{}
+      try{const legacy=JSON.parse(localStorage.getItem(LEGACY_KEY)||"null");if(Array.isArray(legacy))lists.moderated=normalize(legacy);localStorage.removeItem(LEGACY_KEY)}catch{}
       writeStore();
     }
     renderAll();
   }
-  const selected={moderated:0,frequent:0};
   function renderList(kind){
-    const isFrequent=kind==="frequent",list=$id(isFrequent?"frequentChannelList":"moderatedChannelList"),count=$id(isFrequent?"frequentChannelCount":"moderatedChannelCount");
-    if(!list||!count)return;
+    const frequent=kind==="frequent",list=$id(frequent?"frequentChannelList":"moderatedChannelList"),count=$id(frequent?"frequentChannelCount":"moderatedChannelCount");
     const items=lists[kind];count.textContent=items.length+(items.length===1?" CHANNEL":" CHANNELS");list.replaceChildren();
     if(!activeId){list.append(make("p",{class:"muted"},"Select a connected YouTube account above to manage this account's list."));return}
-    if(!items.length){selected[kind]=0;list.append(make("p",{class:"muted"},isFrequent?"No frequently visited channels added yet.":"No moderated channels added yet."));return}
+    if(!items.length){selected[kind]=0;list.append(make("p",{class:"muted"},frequent?"No frequently visited channels added yet.":"No moderated channels added yet."));return}
     selected[kind]=Math.min(Math.max(0,selected[kind]),items.length-1);
-    const picker=make("select",{class:"channel-picker","aria-label":isFrequent?"Choose a frequently visited channel":"Choose a channel you moderate"});
-    items.forEach((item,index)=>{const option=make("option",{value:String(index)},item.name||"Unnamed channel");if(index===selected[kind])option.selected=true;picker.append(option)});
+    const picker=make("select",{class:"channel-picker","aria-label":frequent?"Choose a frequently visited channel":"Choose a channel you moderate"});
+    items.forEach((item,index)=>{const option=make("option",{value:String(index)},labelFor(item));if(index===selected[kind])option.selected=true;picker.append(option)});
     picker.addEventListener("change",()=>{selected[kind]=Number(picker.value)||0;renderList(kind)});
     list.append(picker);
     const item=items[selected[kind]],card=make("div",{class:"channel-details"});
-    const nameLabel=make("label",{},"Channel name"),name=make("input",{type:"text",maxlength:"100","aria-label":"Channel name"});name.value=item.name||"";
+    const nameLabel=make("label",{},"Display name (optional)"),name=make("input",{type:"text",maxlength:"100","aria-label":"Display name",placeholder:"Channel display name"});name.value=item.name||"";
     name.addEventListener("change",()=>{item.name=name.value.trim();writeStore();renderList(kind)});
-    const urlLabel=make("label",{},"Channel URL (optional)"),url=make("input",{type:"url",placeholder:"https://www.youtube.com/@channel",maxlength:"300","aria-label":"Channel URL"});url.value=item.url||"";
-    url.addEventListener("change",()=>{item.url=url.value.trim();writeStore()});
+    const handleLabel=make("label",{},"YouTube @handle"),handle=make("input",{type:"text",maxlength:"100","aria-label":"YouTube @handle",placeholder:"@channelhandle"});handle.value=item.handle||"";
+    handle.addEventListener("change",()=>{const v=normalizeHandle(handle.value);if(handle.value.trim()&&!v){handle.setCustomValidity("Enter a valid @handle or YouTube @handle URL.");handle.reportValidity();return}handle.setCustomValidity("");item.handle=v;writeStore();renderList(kind)});
+    const urlLabel=make("label",{},"YouTube channel link"),url=make("input",{type:"text",maxlength:"300","aria-label":"YouTube channel link",placeholder:"https://www.youtube.com/@channelhandle"});url.value=item.url||"";
+    url.addEventListener("change",()=>{const v=normalizeUrl(url.value);if(url.value.trim()&&!v){url.setCustomValidity("Enter a YouTube channel link such as youtube.com/@handle or youtube.com/channel/ID.");url.reportValidity();return}url.setCustomValidity("");item.url=v;writeStore();renderList(kind)});
     const notesLabel=make("label",{},"Notes (optional)"),notes=make("textarea",{maxlength:"1000","aria-label":"Channel notes",placeholder:"Optional notes or reminders…"});notes.value=item.notes||"";
     notes.addEventListener("change",()=>{item.notes=notes.value;writeStore()});
     const actions=make("div",{class:"row"}),remove=make("button",{type:"button",class:"delete-channel"},"Remove selected channel");
     remove.addEventListener("click",()=>{lists[kind].splice(selected[kind],1);selected[kind]=Math.max(0,selected[kind]-1);writeStore();renderAll()});
-    actions.append(remove);card.append(nameLabel,name,urlLabel,url,notesLabel,notes,actions);list.append(card);
+    card.append(nameLabel,name,handleLabel,handle,urlLabel,url,notesLabel,notes,actions);actions.append(remove);list.append(card);
   }
-  function renderCounts(){for(const [kind,id] of [["moderated","moderatedChannelCount"],["frequent","frequentChannelCount"]])$id(id).textContent=lists[kind].length+(lists[kind].length===1?" CHANNEL":" CHANNELS")}
   function renderAll(){renderList("moderated");renderList("frequent")}
-  function add(kind,inputId){const input=$id(inputId),name=input.value.trim();if(!activeId){$id("channelStorageNote").textContent="Select a connected YouTube account before adding channels.";return}if(!name){input.focus();return}lists[kind].push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),name,url:"",notes:""});selected[kind]=lists[kind].length-1;input.value="";writeStore();renderAll();input.focus()}
-  $id("addModeratedChannel")?.addEventListener("click",()=>add("moderated","newModeratedChannel"));
-  $id("addFrequentChannel")?.addEventListener("click",()=>add("frequent","newFrequentChannel"));
-  $id("newModeratedChannel")?.addEventListener("keydown",e=>{if(e.key==="Enter")add("moderated","newModeratedChannel")});
-  $id("newFrequentChannel")?.addEventListener("keydown",e=>{if(e.key==="Enter")add("frequent","newFrequentChannel")});
-  $id("accountSelect")?.addEventListener("change",()=>{loadAccount()});
+  function add(kind,prefix){
+    const handleInput=$id("new"+prefix+"Handle"),urlInput=$id("new"+prefix+"Url"),handleRaw=handleInput.value.trim(),urlRaw=urlInput.value.trim();
+    if(!activeId){$id("channelStorageNote").textContent="Select a connected YouTube account before adding channels.";return}
+    const handle=normalizeHandle(handleRaw),url=normalizeUrl(urlRaw);
+    if(handleRaw&&!handle){handleInput.setCustomValidity("Enter a valid @handle.");handleInput.reportValidity();return}
+    handleInput.setCustomValidity("");
+    if(urlRaw&&!url){urlInput.setCustomValidity("Enter a YouTube channel link such as youtube.com/@handle or youtube.com/channel/ID.");urlInput.reportValidity();return}
+    urlInput.setCustomValidity("");
+    if(!handle&&!url){$id("channelStorageNote").textContent="Enter an @handle, a YouTube channel link, or both.";handleInput.focus();return}
+    const duplicate=lists[kind].some(x=>(handle&&x.handle.toLowerCase()===handle.toLowerCase())||(url&&x.url.toLowerCase()===url.toLowerCase()));
+    if(duplicate){$id("channelStorageNote").textContent="That channel is already in this list.";return}
+    lists[kind].push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),name:"",handle,url,notes:""});
+    selected[kind]=lists[kind].length-1;handleInput.value="";urlInput.value="";writeStore();renderAll();handleInput.focus();
+  }
+  $id("addModeratedChannel")?.addEventListener("click",()=>add("moderated","Moderated"));
+  $id("addFrequentChannel")?.addEventListener("click",()=>add("frequent","Frequent"));
+  [["newModeratedHandle","moderated","Moderated"],["newModeratedUrl","moderated","Moderated"],["newFrequentHandle","frequent","Frequent"],["newFrequentUrl","frequent","Frequent"]].forEach(([id,kind,prefix])=>$id(id)?.addEventListener("keydown",e=>{if(e.key==="Enter")add(kind,prefix)}));
+  $id("accountSelect")?.addEventListener("change",loadAccount);
   window.addEventListener("storage",e=>{if(e.key===STORE_KEY||e.key===LEGACY_KEY)loadAccount()});
   loadAccount();
-
-  const helpTextFor=(el)=>{const card=el.closest(".card"),heading=card?.querySelector("h2")?.textContent?.trim()||"StreamStorm control",action=(el.textContent||el.getAttribute("aria-label")||el.id||"This control").trim();return action+". This control is part of the "+heading+" section. Use it to manage the related StreamStorm feature.";};
+  const helpTextFor=el=>{const card=el.closest(".card"),heading=card?.querySelector("h2")?.textContent?.trim()||"StreamStorm control",action=(el.textContent||el.getAttribute("aria-label")||el.id||"This control").trim();return action+". This control is part of the "+heading+" section. Use it to manage the related StreamStorm feature.";};
   function addHelp(target,copy,hideSource=false){if(!target||target.dataset.helpAttached==="1")return;target.dataset.helpAttached="1";const toggle=make("button",{type:"button",class:"help-toggle","aria-label":"Information about this item","aria-expanded":"false"},"ⓘ"),box=make("div",{class:"help-box",hidden:""},copy);toggle.addEventListener("click",()=>{const open=box.hidden;box.hidden=!open;toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Hide information":"Information about this item")});target.insertAdjacentElement("afterend",toggle);toggle.insertAdjacentElement("afterend",box);if(hideSource)target.classList.add("help-source-collapsed")}
   document.querySelectorAll(".card p.muted:not([id])").forEach(p=>addHelp(p,p.textContent.trim(),true));
   document.querySelectorAll("main button:not(.help-toggle)").forEach(button=>addHelp(button,button.dataset.help||helpTextFor(button)));
   const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes){if(!(node instanceof Element))continue;if(node.matches("button:not(.help-toggle)"))addHelp(node,helpTextFor(node));node.querySelectorAll?.("button:not(.help-toggle)").forEach(b=>addHelp(b,helpTextFor(b)))}});
   observer.observe(document.querySelector("main")||document.body,{childList:true,subtree:true});
-})();
+})();;
 </script>
 </body></html>
