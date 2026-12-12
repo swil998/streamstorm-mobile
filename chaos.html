@@ -34,7 +34,26 @@ const $=id=>document.getElementById(id),KEY="streamstorm.activeAccount.v1";let m
 const patterns={mixed:["Status check: all systems noisy.","Signal received. Monitoring the thread.","Unexpected pattern detected.","The room is getting busy.","Standing by for the next event.","Moderation queue updated."],support:["Welcome everyone. Glad you're here.","Thanks for supporting the stream.","Good to see the community together."],moderation:["Reminder: keep it respectful.","Please avoid repeated links.","Let's keep the discussion on topic."],load:["SYNTHETIC EVENT: queue item generated.","LOAD TEST: simulated event accepted.","LATENCY SAMPLE: local event processed."]};
 function write(s,kind="SYSTEM"){const t=new Date().toLocaleTimeString();const line="["+t+"] ["+kind+"] "+s;log.push(line);if(log.length>3000)log.shift();const d=document.createElement("div");d.className="event";const b=document.createElement("b");b.textContent="["+kind+"] ";d.append(document.createTextNode("["+t+"] "),b,document.createTextNode(s));$("feed").append(d);while($("feed").children.length>400)$("feed").firstElementChild.remove();$("feed").scrollTop=$("feed").scrollHeight}
 function setStatus(s,on=false){$("status").textContent=s;$("dot").classList.toggle("on",on)}
-function videoId(raw){try{const u=new URL(raw.trim());if(u.hostname==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";if(!/(^|\.)youtube\.com$/.test(u.hostname))return"";if(u.pathname==="/watch")return u.searchParams.get("v")||"";const p=u.pathname.split("/").filter(Boolean);return["live","shorts","embed"].includes(p[0])?(p[1]||""):""}catch{return""}}
+function videoId(raw){
+ let value=String(raw??"").trim().replace(/&amp;/gi,"&").replace(/^<|>$/g,"");
+ if(!value)return"";
+ const embedded=value.match(/(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/[^\s<>"']+/i);
+ if(embedded)value=embedded[0];
+ value=value.replace(/[),.;!?]+$/g,"").trim();
+ if(/^[A-Za-z0-9_-]{11}$/.test(value))return value;
+ if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value))value="https://"+value;
+ try{
+  const u=new URL(value),host=u.hostname.toLowerCase().replace(/^www\./,"");
+  const youtubeHost=host==="youtube.com"||host==="youtu.be"||host.endsWith(".youtube.com")||host==="youtube-nocookie.com"||host.endsWith(".youtube-nocookie.com");
+  if(!youtubeHost)return"";
+  const parts=u.pathname.split("/").filter(Boolean);
+  let id="";
+  if(host==="youtu.be")id=parts[0]||"";
+  else if(parts[0]==="watch")id=u.searchParams.get("v")||"";
+  else if(["live","shorts","embed","v"].includes(parts[0]))id=parts[1]||"";
+  return/^[A-Za-z0-9_-]{6,20}$/.test(id)?id:"";
+ }catch{return""}
+}
 async function api(url,opts={}){const id=$("account").value||sessionStorage.getItem(KEY)||"";if(id&&url.startsWith("/api/")){const u=new URL(url,location.origin);u.searchParams.set("account_id",id);url=u.pathname+u.search}if(opts.body&&id){const b=JSON.parse(opts.body);b.account_id=id;opts={...opts,body:JSON.stringify(b)}}const r=await fetch(url,{credentials:"same-origin",...opts,headers:{"Content-Type":"application/json",...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||"Request failed ("+r.status+")");return d}
 async function loadAccounts(){try{const d=await fetch("/api/status",{credentials:"same-origin"}).then(r=>r.json()),sel=$("account"),list=d.accounts||[];sel.innerHTML="";for(const a of list){const o=document.createElement("option");o.value=a.account_id;o.textContent=a.channel_name;sel.append(o)}let chosen=sessionStorage.getItem(KEY)||list[0]?.account_id||"";if(list.some(a=>a.account_id===chosen))sel.value=chosen;else if(list.length)sel.value=list[0].account_id;if(sel.value)sessionStorage.setItem(KEY,sel.value);if(!list.length){const o=document.createElement("option");o.value="";o.textContent="No connected accounts";sel.append(o)}write(list.length?list.length+" authorized account(s) available.":"No account connected yet. Connect one in Standard StreamStorm.");}catch(e){write("Could not retrieve account status: "+e.message,"ERROR")}}
 $("account").onchange=()=>{sessionStorage.setItem(KEY,$("account").value);liveChatId="";livePageToken="";$("sendLive").disabled=true;$("liveNote").textContent="Account changed. Load the livestream again."};
