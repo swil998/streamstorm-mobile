@@ -85,7 +85,20 @@
 const $=id=>document.getElementById(id),ACCOUNT_KEY="streamstorm.activeAccount.v1";let accountId=sessionStorage.getItem(ACCOUNT_KEY)||"",accountDirectory=new Map(),chatId="",videoTitle="",pageToken="",pollTimer=null,clockTimer=null,active=false,paused=false,startedAt=0,pausedAt=0,pausedTotal=0,lastPoll=0,seen=new Set(),messages=[],users=new Map(),wordCounts=new Map(),phraseCounts=new Map(),patternCounts=new Map(),reportText="",channelKey="";
 const STOPWORDS=new Set("the and for that this with you your are was but not have just from they them then there what when where why how can will would could should about into out our we it is a to of in on at be as or an if so do did has had he she his her i me my us up down all".split(" "));
 const BAD_TERMS=["idiot","moron","stupid","shut up","kill yourself","go die","loser","scam","fraud"];
-function videoId(raw){try{const u=new URL(raw.trim());if(u.hostname==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";if(!/(^|\.)youtube\.com$/.test(u.hostname))return"";if(u.pathname==="/watch")return u.searchParams.get("v")||"";const p=u.pathname.split("/").filter(Boolean);return["live","shorts","embed"].includes(p[0])?(p[1]||""):""}catch{return""}}
+function videoId(raw){
+ let value=String(raw||"").trim().replace(/^<|>$/g,"").replace(/[),.;]+$/g,"");
+ if(!value)return"";
+ if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value))value="https://"+value;
+ try{
+  const u=new URL(value),host=u.hostname.toLowerCase().replace(/^www\./,"");
+  if(host!=="youtu.be"&&host!=="youtube.com"&&!host.endsWith(".youtube.com"))return"";
+  let id="";
+  if(host==="youtu.be")id=u.pathname.split("/").filter(Boolean)[0]||"";
+  else if(u.pathname==="/watch")id=u.searchParams.get("v")||"";
+  else{const p=u.pathname.split("/").filter(Boolean);if(["live","shorts","embed","v"].includes(p[0]))id=p[1]||""}
+  return/^[A-Za-z0-9_-]{6,20}$/.test(id)?id:"";
+ }catch{return""}
+}
 async function api(url){const u=new URL(url,location.origin);if(accountId)u.searchParams.set("account_id",accountId);let r;try{r=await fetch(u,{credentials:"same-origin"})}catch(error){if(u.pathname==="/api/chat/stream"){const e=new Error(error.message||"Chat stream connection failed.");e.code="STREAM_NETWORK_ERROR";e.retryable=true;throw e}throw error}const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.detail||"Request failed ("+r.status+")");e.code=d.code||null;e.status=r.status;e.retryable=!!d.retryable;e.retryAfterMs=Number(d.retry_after_ms)||500;throw e}return d}
 let sharedChatBus=null,sharedChatKey="",sharedChatOwner=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)),sharedChatHeartbeat=null,sharedChatWaiter=null;
 function stopSharedChat(){if(sharedChatHeartbeat)clearInterval(sharedChatHeartbeat);sharedChatHeartbeat=null;if(sharedChatKey){try{const lease=JSON.parse(localStorage.getItem(sharedChatKey)||"null");if(lease?.owner===sharedChatOwner)localStorage.removeItem(sharedChatKey)}catch{}}if(sharedChatBus){try{sharedChatBus.close()}catch{}}sharedChatBus=null;sharedChatKey="";sharedChatWaiter=null}
