@@ -55,7 +55,7 @@
     grip.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")grip.setPointerCapture(e.pointerId);el.draggable=true;});
     el.addEventListener("dragstart",e=>{if(e.target!==grip && !grip.contains(e.target)){e.preventDefault();return;}el.classList.add("ss-dragging");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",el.dataset.ssModuleId);});
     el.addEventListener("dragend",()=>{el.classList.remove("ss-dragging");el.draggable=false;save();});
-    el.addEventListener("dragover",e=>{const moving=root.querySelector(".ss-dragging");if(!moving||moving===el)return;e.preventDefault();const r=el.getBoundingClientRect();const after=e.clientY>r.top+r.height/2;el.parentElement.insertBefore(moving,after?el.nextSibling:el);});
+    el.addEventListener("dragover",e=>{const moving=root.querySelector(".ss-dragging");if(!moving||moving===el||moving.parentElement!==el.parentElement)return;e.preventDefault();const r=el.getBoundingClientRect();const after=e.clientY>r.top+r.height/2;el.parentElement.insertBefore(moving,after?el.nextSibling:el);});
     grip.addEventListener("click",()=>{});
   });
   // Restore defaults returns modules to their source order and clears collapse state.
