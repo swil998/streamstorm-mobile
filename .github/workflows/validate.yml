@@ -2,8 +2,6 @@ name: Validate StreamStorm
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
 jobs:
   app-check:
     runs-on: ubuntu-latest
