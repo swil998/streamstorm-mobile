@@ -12,8 +12,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check Worker and Pages Function syntax
-        run: node --check worker.js && node --input-type=module --check < "functions/[[path]].js"
+      - name: Check Worker, Pages Function, and operator workspace syntax
+        run: node --check worker.js && node --input-type=module --check < "functions/[[path]].js" && node --check operator-workspace.js
       - name: Smoke-test Worker routes and static asset fallback
         run: node scripts/test-worker-entry.mjs
       - name: Validate Cloudflare Workers build configuration
