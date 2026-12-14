@@ -116,4 +116,5 @@ $("back").onclick=()=>location.href="/";loadAccounts();
 /* User-controlled progressive disclosure. No application actions or data are changed. */
 (()=>{document.querySelectorAll('main .card > h2, main > section > h2').forEach((heading)=>{if(heading.querySelector('.ss-collapse-toggle'))return;const panel=heading.parentElement;if(!panel||panel.dataset.ssCollapsible==='1')return;panel.dataset.ssCollapsible='1';heading.classList.add('ss-panel-heading');const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary ss-collapse-toggle';toggle.textContent='Collapse';toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Collapse '+heading.textContent.trim());toggle.addEventListener('click',()=>{const collapsed=panel.classList.toggle('ss-panel-collapsed');toggle.textContent=collapsed?'Expand':'Collapse';toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',(collapsed?'Expand ':'Collapse ')+heading.textContent.trim())});heading.appendChild(toggle)});})();
 </script>
+<script src="/operator-workspace.js?v=1"></script>
 </body></html>
