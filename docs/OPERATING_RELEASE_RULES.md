@@ -23,3 +23,8 @@ Effective: 14 December 2026
 - Validate source and deployment health without creating a separate user-facing trial version.
 - Report clearly what was changed, what passed, and whether the existing production deployment is confirmed live.
 - Never claim a deployment succeeded until Cloudflare reports it successful.
+
+## Development documentation format
+
+- Save StreamStorm development notes and progress reports as plain-text `.txt` files in the project Library under `/StreamStorm/Development/`.
+- If Word document generation is unavailable or causes problems, create and save the notes as `.txt` without delaying implementation.
