@@ -31,6 +31,66 @@ function scheduleUaeEvent(context,env,ownerSid,event){
 }
 
 
+
+let securitySchemaPromise=null;
+async function ensureSecurityTables(env){
+ if(!securitySchemaPromise)securitySchemaPromise=(async()=>{
+  const db=requireDatabase(env);
+  await db.prepare("CREATE TABLE IF NOT EXISTS stream_security_settings (owner_sid TEXT PRIMARY KEY, min_confidence INTEGER NOT NULL DEFAULT 65, default_severity TEXT NOT NULL DEFAULT 'medium', updated_at INTEGER NOT NULL)").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS stream_security_incidents (incident_id TEXT PRIMARY KEY, owner_sid TEXT NOT NULL, severity TEXT NOT NULL, category TEXT NOT NULL, confidence INTEGER NOT NULL, username TEXT NOT NULL DEFAULT '', channel_id TEXT NOT NULL DEFAULT '', message_text TEXT NOT NULL DEFAULT '', suspicious_link TEXT NOT NULL DEFAULT '', context_note TEXT NOT NULL DEFAULT '', source_module TEXT NOT NULL DEFAULT 'StreamSecurity', status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_stream_security_owner_created ON stream_security_incidents(owner_sid,created_at DESC)").run();
+ })().catch(e=>{securitySchemaPromise=null;throw e});
+ return securitySchemaPromise;
+}
+async function securityApi(request,env,url){
+ const s=await getSession(request,env);
+ if(!s)return json({detail:"Your StreamStorm session expired. Refresh and connect an account."},401);
+ await ensureSecurityTables(env);
+ const db=requireDatabase(env),method=request.method;
+ if(url.pathname==="/api/security"&&method==="GET"){
+  let settings=await db.prepare("SELECT min_confidence,default_severity,updated_at FROM stream_security_settings WHERE owner_sid=?").bind(s.sid).first();
+  if(!settings)settings={min_confidence:65,default_severity:"medium",updated_at:null};
+  const q=(url.searchParams.get("q")||"").trim().slice(0,120);
+  const rows=await db.prepare("SELECT incident_id,severity,category,confidence,username,channel_id,message_text,suspicious_link,context_note,source_module,status,created_at,updated_at FROM stream_security_incidents WHERE owner_sid=? ORDER BY created_at DESC LIMIT 250").bind(s.sid).all();
+  const incidents=(rows.results||[]).filter(x=>!q||[x.severity,x.category,x.username,x.channel_id,x.message_text,x.suspicious_link,x.context_note,x.source_module,x.status].join(" ").toLowerCase().includes(q.toLowerCase()));
+  return json({ok:true,settings,incidents,report_center:{total:incidents.length,limit:250},link_handling:"manual-only"});
+ }
+ if(url.pathname==="/api/security/settings"&&method==="PUT"){
+  if(request.headers.get("Origin")!==url.origin)return json({detail:"Cross-origin request rejected."},403);
+  if(!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json"))return json({detail:"JSON content type required."},415);
+  const b=await request.json().catch(()=>({}));
+  const confidence=Number(b.min_confidence),severity=String(b.default_severity||"");
+  if(!Number.isInteger(confidence)||confidence<0||confidence>100)return json({detail:"Confidence threshold must be a whole percentage from 0 to 100."},400);
+  if(!["low","medium","high","critical"].includes(severity))return json({detail:"Choose low, medium, high or critical severity."},400);
+  const now=Date.now();
+  await db.prepare("INSERT INTO stream_security_settings(owner_sid,min_confidence,default_severity,updated_at) VALUES(?,?,?,?) ON CONFLICT(owner_sid) DO UPDATE SET min_confidence=excluded.min_confidence,default_severity=excluded.default_severity,updated_at=excluded.updated_at").bind(s.sid,confidence,severity,now).run();
+  return json({ok:true,settings:{min_confidence:confidence,default_severity:severity,updated_at:now}});
+ }
+ if(url.pathname==="/api/security/incidents"&&method==="POST"){
+  if(request.headers.get("Origin")!==url.origin)return json({detail:"Cross-origin request rejected."},403);
+  if(!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json"))return json({detail:"JSON content type required."},415);
+  const b=await request.json().catch(()=>({}));
+  const severity=String(b.severity||"medium"),category=String(b.category||"").trim(),confidence=Number(b.confidence);
+  if(!["low","medium","high","critical"].includes(severity))return json({detail:"Invalid severity classification."},400);
+  if(!category||category.length>80)return json({detail:"Incident category is required (maximum 80 characters)."},400);
+  if(!Number.isInteger(confidence)||confidence<0||confidence>100)return json({detail:"Confidence must be a whole percentage from 0 to 100."},400);
+  const id=crypto.randomUUID(),now=Date.now();
+  const values=[String(b.username||"").slice(0,120),String(b.channel_id||"").slice(0,80),String(b.message_text||"").slice(0,5000),String(b.suspicious_link||"").slice(0,1000),String(b.context_note||"").slice(0,4000),String(b.source_module||"StreamSecurity").slice(0,80)];
+  await db.prepare("INSERT INTO stream_security_incidents(incident_id,owner_sid,severity,category,confidence,username,channel_id,message_text,suspicious_link,context_note,source_module,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,'open',?,?)").bind(id,s.sid,severity,category,confidence,...values,now,now).run();
+  return json({ok:true,incident_id:id,created_at:now,link_handling:"manual-only"},201);
+ }
+ if(url.pathname==="/api/security/incidents"&&method==="PATCH"){
+  if(request.headers.get("Origin")!==url.origin)return json({detail:"Cross-origin request rejected."},403);
+  if(!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json"))return json({detail:"JSON content type required."},415);
+  const b=await request.json().catch(()=>({})),id=String(b.incident_id||""),status=String(b.status||"");
+  if(!id||!["open","reviewed","resolved","dismissed"].includes(status))return json({detail:"Incident ID and a valid status are required."},400);
+  const r=await db.prepare("UPDATE stream_security_incidents SET status=?,updated_at=? WHERE owner_sid=? AND incident_id=?").bind(status,Date.now(),s.sid,id).run();
+  if(!r.meta?.changes)return json({detail:"Incident not found."},404);
+  return json({ok:true});
+ }
+ return json({detail:"Method not allowed."},405);
+}
+
 let profileSchemaPromise=null;
 async function ensureProfileTables(env){if(!profileSchemaPromise)profileSchemaPromise=(async()=>{const db=requireDatabase(env);await db.prepare("CREATE TABLE IF NOT EXISTS channel_profiles (owner_sid TEXT NOT NULL, channel_id TEXT NOT NULL, channel_name TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(owner_sid,channel_id))").run();await db.prepare("ALTER TABLE channel_profiles ADD COLUMN operator_notes TEXT NOT NULL DEFAULT ''").run().catch(()=>{});await db.prepare("CREATE TABLE IF NOT EXISTS channel_profile_audit (audit_id TEXT PRIMARY KEY, owner_sid TEXT NOT NULL, channel_id TEXT NOT NULL, action TEXT NOT NULL, before_json TEXT, after_json TEXT, created_at INTEGER NOT NULL)").run();await db.prepare("CREATE TABLE IF NOT EXISTS channel_reports (report_id TEXT PRIMARY KEY, owner_sid TEXT NOT NULL, channel_id TEXT NOT NULL, category TEXT NOT NULL, status TEXT NOT NULL, observed_at INTEGER NOT NULL, original_evidence TEXT NOT NULL, operator_notes TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)").run();await db.prepare("CREATE INDEX IF NOT EXISTS idx_channel_reports_owner_profile ON channel_reports(owner_sid,channel_id,observed_at)").run();await db.prepare("CREATE TABLE IF NOT EXISTS channel_report_audit (audit_id TEXT PRIMARY KEY, owner_sid TEXT NOT NULL, report_id TEXT NOT NULL, action TEXT NOT NULL, before_json TEXT, after_json TEXT, created_at INTEGER NOT NULL)").run();await db.prepare("CREATE INDEX IF NOT EXISTS idx_channel_audit_report ON channel_report_audit(owner_sid,report_id,created_at)").run();await db.prepare("CREATE TABLE IF NOT EXISTS channel_attendance (attendance_id TEXT PRIMARY KEY, owner_sid TEXT NOT NULL, channel_id TEXT NOT NULL, video_id TEXT NOT NULL, stream_title TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, observations INTEGER NOT NULL DEFAULT 1, UNIQUE(owner_sid,channel_id,video_id))").run();await db.prepare("CREATE INDEX IF NOT EXISTS idx_channel_attendance_profile ON channel_attendance(owner_sid,channel_id,last_seen)").run();await db.prepare("CREATE TABLE IF NOT EXISTS channel_chat_history (owner_sid TEXT NOT NULL, message_id TEXT NOT NULL, channel_id TEXT NOT NULL, live_chat_id TEXT NOT NULL, display_name TEXT NOT NULL, message_text TEXT NOT NULL, published_at INTEGER NOT NULL, stored_at INTEGER NOT NULL, PRIMARY KEY(owner_sid,message_id))").run();await db.prepare("CREATE INDEX IF NOT EXISTS idx_channel_chat_history_profile ON channel_chat_history(owner_sid,channel_id,published_at DESC)").run();await db.prepare("CREATE TABLE IF NOT EXISTS live_chat_sessions (owner_sid TEXT NOT NULL, live_chat_id TEXT NOT NULL, video_id TEXT NOT NULL, stream_title TEXT NOT NULL, last_seen INTEGER NOT NULL, PRIMARY KEY(owner_sid,live_chat_id))").run();})().catch(e=>{profileSchemaPromise=null;throw e});return profileSchemaPromise}
 function validChannelId(v){return typeof v==="string"&&/^UC[A-Za-z0-9_-]{20,30}$/.test(v)}
@@ -131,6 +191,7 @@ if(p==="/api/uae/status"&&request.method==="GET"){
  const recent=await db.prepare("SELECT created_at,provider,endpoint,status,latency_ms,error_code FROM uae_api_events WHERE owner_sid=? ORDER BY created_at DESC LIMIT 15").bind(s.sid).all();
  return json({mode:"observe-only",routing_active:false,window_hours:24,summary:{request_count:summary?.request_count||0,success_count:summary?.success_count||0,error_count:summary?.error_count||0,avg_latency_ms:Math.round(summary?.avg_latency_ms||0),last_request_at:summary?.last_request_at||null},endpoints:endpoints.results||[],recent:recent.results||[],providers:[{id:"youtube-data-api",label:"YouTube Data API",state:(summary?.request_count||0)?"observed":"waiting for activity",quota_units:"Not exposed by the current API connection",reset_time:"Not available"},{id:"local",label:"Local processing",state:"available",quota_units:"No external API quota"},{id:"ai-inference",label:"Optional AI providers",state:"not configured",quota_units:"Not connected"}],notice:"Telemetry records request counts, HTTP status and latency only. It does not record chat text, OAuth tokens, message bodies or provider credentials. Google Cloud quota units and reset times are not available from these request responses and are not guessed."});
 }
+if(p==="/api/security"||p.startsWith("/api/security/"))return await securityApi(request,env,u);
 if(p==="/api/profiles"||p.startsWith("/api/profiles/"))return await profileApi(request,env,u);
 if(p==="/api/me"&&request.method==="GET"){const a=await getAccount(request,env);return json({channel:a.a.channel_name,account_id:a.a.account_id})}
 if(p==="/api/stream"&&request.method==="GET"){const id=u.searchParams.get("video_id")||"";if(!/^[A-Za-z0-9_-]{6,20}$/.test(id))return json({detail:"Invalid YouTube video ID."},400);const d=await yt(request,env,"videos",{part:"snippet,liveStreamingDetails",id},"GET",undefined,undefined,context);if(!d.items?.length)return json({detail:"Livestream unavailable."},404);const x=d.items[0],chat=x.liveStreamingDetails?.activeLiveChatId;if(!chat)return json({detail:"No active live chat. Stream may be offline or chat disabled."},409);try{const acct=await getAccount(request,env);await ensureProfileTables(env);const now=Date.now(),title=x.snippet?.title||"Untitled stream";await env.DB.prepare("INSERT INTO live_chat_sessions(owner_sid,live_chat_id,video_id,stream_title,last_seen) VALUES(?,?,?,?,?) ON CONFLICT(owner_sid,live_chat_id) DO UPDATE SET video_id=excluded.video_id,stream_title=excluded.stream_title,last_seen=excluded.last_seen").bind(acct.s.sid,chat,id,title,now).run();}catch(e){if(!/channel profile|stable YouTube/.test(e.message||""))throw e;}return json({video_id:id,title:x.snippet?.title||"",live_chat_id:chat})}
