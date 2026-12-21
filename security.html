@@ -7,11 +7,11 @@
 </style></head><body>
 <header><h1>StreamSecurity · Shared Security Service</h1><p>One shared incident and review service for StreamStorm, LiveOps and TrollScope.</p><div class="row"><button class="secondary" onclick="location.href='/'">← StreamStorm</button><button class="secondary" onclick="location.href='/trollscope.html'">TrollScope</button><button class="secondary" onclick="location.href='/liveops.html'">LiveOps</button></div></header>
 <main>
-<section class="card"><h2>Security controls</h2><p class="muted">Set the minimum confidence level used to prioritize alerts and choose a default severity. These settings are saved to your StreamStorm session and can be changed at any time.</p>
+<section class="card"><h2>Security controls</h2><p class="muted">Automatic monitoring screens messages already received by StreamStorm’s shared chat receiver. Evidence is saved to this Report Center and linked to channel behavior reports when a channel ID is available. Manual incident entry remains available.</p>
 <label for="threshold">Minimum confidence threshold</label><div class="range"><input id="threshold" type="range" min="0" max="100" step="1" value="65"><strong id="thresholdValue">65%</strong></div>
 <label for="defaultSeverity">Default severity classification</label><select id="defaultSeverity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select>
 <div class="row"><button id="saveSettings">Save security controls</button><span class="muted" id="settingsNote" aria-live="polite">Loading saved settings…</span></div>
-<div class="notice"><b>Important:</b> StreamSecurity does not access, discover or verify viewer IP addresses. It can record suspicious claims, threats, messages and links as review evidence only. No links are opened, fetched, followed, expanded or scanned automatically.</div>
+<div class="notice"><b>Important:</b> StreamSecurity does not access, discover or verify viewer IP addresses. It can record suspicious claims, threats, messages and links as review evidence only. Messages are screened automatically. URL text may be assessed for visible patterns, but destinations are never opened, fetched, followed or expanded.</div>
 </section>
 <section class="card"><h2>Record an incident / manual review</h2><p class="muted">Use this form when you observe a potential threat, doxxing attempt, impersonation, harassment, social-engineering message or suspicious link. Confidence is an operator assessment, not a proof score.</p>
 <div class="grid"><div><label for="category">Incident category</label><select id="category"><option>IP-related intimidation claim</option><option>Doxxing / private information threat</option><option>Suspicious tracking or phishing link</option><option>Impersonation / fake moderator</option><option>Social engineering</option><option>Harassment / targeted threat</option><option>Other suspicious behavior</option></select></div>
@@ -24,8 +24,8 @@
 <label for="contextNote">Context / operator notes</label><textarea id="contextNote" maxlength="4000" placeholder="Why this was flagged, where it appeared, and any relevant context."></textarea>
 <div class="row"><button id="saveIncident">Save incident to Report Center</button><span class="muted" id="incidentNote" aria-live="polite"></span></div>
 </section>
-<section class="card"><h2>Report Center</h2><p class="muted">Search and review incidents saved during this and earlier sessions. Records are private to this StreamStorm session owner.</p><div class="toolbar"><input id="search" placeholder="Search reports, usernames, messages or links"><button id="refresh">Refresh reports</button></div><p class="muted" id="reportCount">Loading report records…</p><div id="reports" class="feed" aria-live="polite"></div></section>
-<footer class="muted">StreamSecurity · Manual evidence capture only · No automatic link handling</footer>
+<section class="card"><h2>Report Center</h2><p class="muted">Search and review automatically collected and manually entered incidents from this and earlier sessions. Records are private to this StreamStorm session owner.</p><div class="toolbar"><input id="search" placeholder="Search reports, usernames, messages or links"><button id="refresh">Refresh reports</button></div><p class="muted" id="reportCount">Loading report records…</p><div id="reports" class="feed" aria-live="polite"></div></section>
+<footer class="muted">StreamSecurity · Automatic message monitoring + manual evidence capture · No automatic link opening or fetching</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);let settings={min_confidence:65,default_severity:"medium"};
