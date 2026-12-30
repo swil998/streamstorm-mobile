@@ -591,11 +591,11 @@ updateUaeBatchButton();
   const val=k=>Math.max(0,Number(x&&x[k])||0);
   const c=[
    {key:"repeat",label:"Repeated messages",count:val("repeat"),points:val("repeat")>=2?Math.min(30,val("repeat")*8):0,formula:"2+ occurrences: min(30, count × 8)"},
-   {key:"links",label:"Link posts",count:val("links"),points:val("links")>=3?Math.min(18,(val("links")-2)*6):0,formula:"3+ posts: min(18, (count − 2) × 6)"},
+   {key:"links",label:"Link-containing messages",count:val("links"),points:val("links")>=3?Math.min(18,(val("links")-2)*6):0,formula:"3+ messages containing a link: min(18, (count − 2) × 6)"},
    {key:"flood",label:"Flood-like messages",count:val("flood"),points:val("flood")>=2?Math.min(20,val("flood")*7):0,formula:"2+ occurrences: min(20, count × 7)"},
    {key:"abuse",label:"Potentially abusive wording",count:val("abuse"),points:val("abuse")>=1?Math.min(25,val("abuse")*12):0,formula:"1+ occurrence: min(25, count × 12)"},
    {key:"caps",label:"Uppercase-heavy messages",count:val("caps"),points:val("caps")>=3?Math.min(10,val("caps")*3):0,formula:"3+ occurrences: min(10, count × 3)"},
-   {key:"burst",label:"Rapid posting bursts",count:val("burst"),points:val("burst")>=3?Math.min(12,val("burst")*3):0,formula:"3+ bursts: min(12, count × 3)"}
+   {key:"burst",label:"Rapid-posting burst signals",count:val("burst"),points:val("burst")>=3?Math.min(12,val("burst")*3):0,formula:"3+ burst signals: min(12, count × 3)"}
   ];
   const raw=c.reduce((a,b)=>a+b.points,0);
   return {components:c,raw,score:Math.min(100,raw)};
@@ -659,6 +659,7 @@ updateUaeBatchButton();
    records.sort((a,b)=>String(a.observedAt||"").localeCompare(String(b.observedAt||"")));
    const savedCurrent=records.find(x=>x.scanId===scanId);
    const current=u?currentMap.get(name):(savedCurrent||null);
+   const allScanRecords=records.slice();if(u&&!savedCurrent)allScanRecords.push(current);
    const prior=records.filter(x=>x.scanId!==scanId);
    const currentScore=current?scoreBreakdown(current):null;
    const priorScores=prior.map(x=>scoreBreakdown(x).score);
@@ -678,6 +679,7 @@ updateUaeBatchButton();
     "CURRENT RAW SCORE: "+(currentScore?scoreText(currentScore.score):"Not scored in this scan"),
     "CHANGE FROM PRIOR AVERAGE: "+(Number.isFinite(delta)?(delta>0?"+":"")+delta.toFixed(1)+" points":"N/A"),
     "BEHAVIOR DIRECTION: "+(u?direction(currentScore&&currentScore.score,baseline):"NOT OBSERVED — no current comparison"),
+    "MEAN SCORE ACROSS AVAILABLE SCAN RECORDS: "+(allScanRecords.length?scoreText(allScanRecords.map(x=>scoreBreakdown(x).score).reduce((a,b)=>a+b,0)/allScanRecords.length)+" across "+allScanRecords.length+" detailed scan(s)":"Not available"),
     "HISTORY COMPLETENESS: "+(legacyGap?legacyGap+" older scan(s) have aggregate totals but no individual detail from the former 30-scan retention cap. New scans are retained without that cap.":"All available individual scan entries are present."));
    if(currentScore){
     lines.push("CURRENT-SCAN CATEGORY BREAKDOWN:");
@@ -693,10 +695,13 @@ updateUaeBatchButton();
    lines.push("CUMULATIVE INDICATOR TOTALS ACROSS RECORDED SCANS:");
    for(const k of ["repeat","links","flood","abuse","caps","burst"])lines.push(" • "+k+": "+totals[k]+" total; "+rate(totals[k],totalMessages)+" per 100 messages");
    lines.push("ALL AVAILABLE INDIVIDUAL SCAN RESULTS:");
-   if(records.length){
-    for(const r of records){
-     const b=scoreBreakdown(r);
-     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
+   if(allScanRecords.length){
+    const priorTimelineScores=[];
+    for(const r of allScanRecords){
+     const b=scoreBreakdown(r),priorMean=priorTimelineScores.length?priorTimelineScores.reduce((a,v)=>a+v,0)/priorTimelineScores.length:NaN;
+     const diff=Number.isFinite(priorMean)?b.score-priorMean:NaN;
+     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | change vs all earlier retained scans "+(Number.isFinite(diff)?(diff>0?"+":"")+diff.toFixed(1)+" points":"first retained scan")+" | repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
+     priorTimelineScores.push(b.score);
     }
    }else lines.push(" • No individual scan detail retained.");
   }
@@ -810,6 +815,7 @@ updateUaeBatchButton();
    notice.textContent="✓ Scan finalized — Streamer Report and Application Operator Report were successfully generated and saved. Both are ready for download in Recently Generated Reports.";
    notice.style.borderLeft="4px solid #2a7f83";
    $r("reportCenterStatus").textContent="Both reports are ready. Download each report from the list below.";
+   if($("streamNote"))$("streamNote").textContent="Scan finalized — both the Streamer Report and Application Operator Report were successfully generated and are ready to download in Recently Generated Reports.";
   }else{
    notice.textContent="Scan finalized, but one or both reports could not be saved. Check the Report Center status and available browser storage.";
    notice.style.borderLeft="4px solid #b56a22";
