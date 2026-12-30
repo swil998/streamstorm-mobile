@@ -92,12 +92,12 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}body{letter-spacing:.005em;-
 
 <section class="card" id="recentReports">
  <h2>Recently Generated Reports</h2>
- <p class="muted">Create a clear report for a streamer, then preview, download, or print it as a PDF. Reports are saved on this device in this browser. They are not uploaded to StreamStorm's server.</p>
+ <p class="muted">Create a structured report for a streamer, then preview, download as HTML or plain TXT, or print / save as PDF. Reports are saved on this device in this browser. They are not uploaded to StreamStorm's server.</p>
  <div class="grid">
   <div><label for="reportAudience">Report presentation</label><select id="reportAudience"><option value="streamer">Streamer Summary — plain language</option><option value="standard">Standard Report — detailed findings</option></select></div>
   <div><label for="reportLabel">Optional report label</label><input id="reportLabel" maxlength="100" placeholder="e.g. Friday evening stream review"></div>
  </div>
- <div class="row"><button id="generateShareReport" disabled>Generate & Save Report</button><button class="alt" id="downloadLatestReport" disabled>Download Latest</button><button class="alt" id="printLatestReport" disabled>Print / Save PDF</button></div>
+ <div class="row"><button id="generateShareReport" disabled>Generate & Save Report</button><button class="alt" id="downloadLatestReport" disabled>Download Latest HTML</button><button class="alt" id="downloadLatestTxt" disabled>Download Latest TXT</button><button class="alt" id="printLatestReport" disabled>Print / Save PDF</button></div>
  <p class="muted" id="reportCenterStatus" aria-live="polite">Load and analyze a chat before generating a report.</p>
  <div id="recentReportList" class="feed" style="height:auto;max-height:320px"><div class="item muted">No reports generated yet.</div></div>
  <div id="recentReportPreview" class="hidden" style="margin-top:12px"><h3 id="recentReportPreviewTitle" style="font-size:14px"></h3><pre id="recentReportPreviewBody" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#090b11;border:1px solid var(--line);border-radius:10px;padding:12px"></pre><div class="row"><button class="alt" id="downloadSelectedReport">Download HTML</button><button class="alt" id="downloadSelectedTxt">Download TXT</button><button class="alt" id="printSelectedReport">Print / Save PDF</button></div></div>
