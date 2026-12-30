@@ -607,7 +607,10 @@ updateUaeBatchButton();
   const section=t=>lines.push("",bar,t.toUpperCase(),bar);
   const num=x=>Number(x)||0,rate=(x,m)=>m>0?(x*100/m).toFixed(2):"N/A";
   const scoreText=x=>Number.isFinite(x)?x.toFixed(1)+"/100":"N/A";
-  const direction=(cur,base)=>!Number.isFinite(cur)||!Number.isFinite(base)?"INSUFFICIENT BASELINE":cur<=base-3?"IMPROVING — fewer measured indicators":cur>=base+3?"WORSENING — more measured indicators":"STABLE — within three points";
+  const keys=["repeat","links","flood","abuse","caps","burst"];
+  const signalEvents=x=>keys.reduce((a,k)=>a+num(x&&x[k]),0);
+  const signalRate=x=>num(x&&x.messages)>0?signalEvents(x)*100/num(x.messages):NaN;
+  const direction=(cur,base)=>!Number.isFinite(cur)||!Number.isFinite(base)?"INSUFFICIENT BASELINE":cur<=base-0.5?"IMPROVING — fewer measured indicators":cur>=base+0.5?"WORSENING — more measured indicators":"STABLE — within 0.5 events per 100 messages";
   const currentMap=new Map([...users.entries()].map(([name,u])=>[name,{scanId,streamTitle:videoTitle,observedAt:now.toISOString(),messages:u.count,repeat:u.repeat,links:u.links,abuse:u.abuse,flood:u.flood,caps:u.caps,burst:u.burst}]));
   lines.push("TROLLSCOPE | APPLICATION OPERATOR REPORT",bar,
    "REPORT CLASSIFICATION: CONFIDENTIAL — APPLICATION OPERATOR",
@@ -648,12 +651,12 @@ updateUaeBatchButton();
    "The existing live display may include a separate historical adjustment of up to 10 points. This report separates raw current-scan scoring from longitudinal comparisons so the trend is auditable.",
    "These heuristics are not a validated psychological or behavioral diagnosis. Category counts may overlap and contextual false positives are possible.");
   section("Per-username longitudinal assessment");
-  lines.push("For each display name, the current scan is compared with all prior individual scan records retained for that name. The baseline is the arithmetic mean of prior per-scan raw scores.",
+  lines.push("For each display name, the current scan is compared with all prior individual scan records retained for that name. The raw-score baseline is the arithmetic mean of prior per-scan raw scores. The primary behavior-direction label uses the weighted rate of measured indicator events per 100 messages so different scan volumes are more comparable.",
    "IMPROVING: current score is at least 3 points below the prior-scan average.",
    "WORSENING: current score is at least 3 points above the prior-scan average.",
    "STABLE: within 3 points of the prior-scan average.",
    "FIRST OBSERVED / INSUFFICIENT BASELINE: no prior individual scan record is available.",
-   "Category rates are also compared per 100 messages to reduce distortion from different message volumes. Improvement means fewer measured indicators, not proof of positive intent.");
+   "Category rates are also compared per 100 messages to reduce distortion from different message volumes. Improvement means fewer measured indicators, not proof of positive intent. The normalized event rate can exceed 100 because one message may trigger multiple categories; it is an event rate, not a percentage of messages.");
   for(const name of names){
    const p=profiles[name]||{},u=users.get(name),records=Array.isArray(p.scans)?p.scans.slice():[];
    records.sort((a,b)=>String(a.observedAt||"").localeCompare(String(b.observedAt||"")));
@@ -664,6 +667,10 @@ updateUaeBatchButton();
    const currentScore=current?scoreBreakdown(current):null;
    const priorScores=prior.map(x=>scoreBreakdown(x).score);
    const baseline=priorScores.length?priorScores.reduce((a,b)=>a+b,0)/priorScores.length:NaN;
+   const priorMessages=prior.reduce((a,x)=>a+num(x.messages),0);
+   const priorEvents=prior.reduce((a,x)=>a+signalEvents(x),0);
+   const priorSignalRate=priorMessages>0?priorEvents*100/priorMessages:NaN;
+   const currentSignalRate=current?signalRate(current):NaN;
    const delta=currentScore&&Number.isFinite(baseline)?currentScore.score-baseline:NaN;
    const allTotals=p.totals||{};
    const notSaved=!!u&&!savedCurrent;
@@ -677,15 +684,18 @@ updateUaeBatchButton();
     "TOTAL MESSAGES ACROSS SCANS: "+totalMessages,
     "PRIOR SCAN BASELINE: "+(priorScores.length?scoreText(baseline)+" across "+priorScores.length+" retained prior scan(s)":"No prior scan baseline"),
     "CURRENT RAW SCORE: "+(currentScore?scoreText(currentScore.score):"Not scored in this scan"),
-    "CHANGE FROM PRIOR AVERAGE: "+(Number.isFinite(delta)?(delta>0?"+":"")+delta.toFixed(1)+" points":"N/A"),
-    "BEHAVIOR DIRECTION: "+(u?direction(currentScore&&currentScore.score,baseline):"NOT OBSERVED — no current comparison"),
+    "CHANGE FROM PRIOR RAW-SCORE AVERAGE: "+(Number.isFinite(delta)?(delta>0?"+":"")+delta.toFixed(1)+" points":"N/A"),
+    "CURRENT NORMALIZED SIGNAL RATE: "+(Number.isFinite(currentSignalRate)?currentSignalRate.toFixed(2)+" events per 100 messages":"N/A"),
+    "PRIOR ALL-SCAN NORMALIZED SIGNAL RATE: "+(Number.isFinite(priorSignalRate)?priorSignalRate.toFixed(2)+" events per 100 messages":"N/A"),
+    "CHANGE IN NORMALIZED SIGNAL RATE: "+(Number.isFinite(currentSignalRate)&&Number.isFinite(priorSignalRate)?(currentSignalRate-priorSignalRate>0?"+":"")+(currentSignalRate-priorSignalRate).toFixed(2)+" events per 100 messages":"N/A"),
+    "BEHAVIOR DIRECTION: "+(u?direction(currentSignalRate,priorSignalRate):"NOT OBSERVED — no current comparison"),
     "MEAN SCORE ACROSS AVAILABLE SCAN RECORDS: "+(allScanRecords.length?scoreText(allScanRecords.map(x=>scoreBreakdown(x).score).reduce((a,b)=>a+b,0)/allScanRecords.length)+" across "+allScanRecords.length+" detailed scan(s)":"Not available"),
     "HISTORY COMPLETENESS: "+(legacyGap?legacyGap+" older scan(s) have aggregate totals but no individual detail from the former 30-scan retention cap. New scans are retained without that cap.":"All available individual scan entries are present."));
    if(currentScore){
     lines.push("CURRENT-SCAN CATEGORY BREAKDOWN:");
     for(const c of currentScore.components){
-     const priorRates=prior.filter(x=>num(x.messages)>0).map(x=>num(x[c.key])*100/num(x.messages));
-     const baseRate=priorRates.length?priorRates.reduce((a,b)=>a+b,0)/priorRates.length:NaN;
+     const priorMessageCount=prior.reduce((a,x)=>a+num(x.messages),0);
+     const baseRate=priorMessageCount>0?prior.reduce((a,x)=>a+num(x[c.key]),0)*100/priorMessageCount:NaN;
      const curRate=num(current[c.key])*100/Math.max(1,num(current.messages));
      const catDir=!Number.isFinite(baseRate)?"NO BASELINE":curRate<baseRate-0.25?"IMPROVING":curRate>baseRate+0.25?"WORSENING":"STABLE";
      lines.push(" • "+c.label+": count "+c.count+"; score points "+c.points+"; formula "+c.formula+"; current "+curRate.toFixed(2)+" per 100 messages; prior average "+(Number.isFinite(baseRate)?baseRate.toFixed(2):"N/A")+"; "+catDir);
@@ -696,12 +706,12 @@ updateUaeBatchButton();
    for(const k of ["repeat","links","flood","abuse","caps","burst"])lines.push(" • "+k+": "+totals[k]+" total; "+rate(totals[k],totalMessages)+" per 100 messages");
    lines.push("ALL AVAILABLE INDIVIDUAL SCAN RESULTS:");
    if(allScanRecords.length){
-    const priorTimelineScores=[];
+    const priorTimelineScores=[];let rollingMessages=0,rollingEvents=0;
     for(const r of allScanRecords){
      const b=scoreBreakdown(r),priorMean=priorTimelineScores.length?priorTimelineScores.reduce((a,v)=>a+v,0)/priorTimelineScores.length:NaN;
-     const diff=Number.isFinite(priorMean)?b.score-priorMean:NaN;
-     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | change vs all earlier retained scans "+(Number.isFinite(diff)?(diff>0?"+":"")+diff.toFixed(1)+" points":"first retained scan")+" | repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
-     priorTimelineScores.push(b.score);
+     const diff=Number.isFinite(priorMean)?b.score-priorMean:NaN,currentRate=signalRate(r),previousRate=rollingMessages>0?rollingEvents*100/rollingMessages:NaN;
+     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | raw-score change vs earlier mean "+(Number.isFinite(diff)?(diff>0?"+":"")+diff.toFixed(1)+" points":"first retained scan")+" | normalized event rate "+(Number.isFinite(currentRate)?currentRate.toFixed(2):"N/A")+"/100 messages | direction vs all earlier scans "+direction(currentRate,previousRate)+" | repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
+     priorTimelineScores.push(b.score);rollingMessages+=num(r.messages);rollingEvents+=signalEvents(r);
     }
    }else lines.push(" • No individual scan detail retained.");
   }
@@ -727,6 +737,7 @@ updateUaeBatchButton();
    "Display names are not verified identities. No inference about IP addresses, physical location, off-platform activity, or account ownership is made.",
    "Local longitudinal history is stored in this browser on this device. It is not automatically synchronized across devices or browsers.",
    "Individual scan summaries are now retained without the former 30-scan cap. Browser storage quotas can still limit retention; a save failure is reported in the application.",
+   "Raw message text from earlier scans is not stored in the cumulative profile history. This operator report includes the complete message ledger for the current scan and aggregate measurements for earlier scans.",
    "Legacy profiles may retain cumulative totals for older scans while keeping only the most recent 30 individual scan records. The report marks this gap rather than inventing missing detail.",
    "A scan with history recording disabled cannot contribute to future longitudinal comparisons. Keep cumulative history enabled for long-term analysis.");
   section("MODERATOR CONFIDENTIAL REPORT | RESTRICTED");
