@@ -692,6 +692,21 @@ updateUaeBatchButton();
     "MEAN SCORE ACROSS AVAILABLE SCAN RECORDS: "+(allScanRecords.length?scoreText(allScanRecords.map(x=>scoreBreakdown(x).score).reduce((a,b)=>a+b,0)/allScanRecords.length)+" across "+allScanRecords.length+" detailed scan(s)":"Not available"),
     "NORMALIZED SIGNAL RATE ACROSS AVAILABLE SCANS: "+(allScanRecords.reduce((a,x)=>a+num(x.messages),0)>0?(allScanRecords.reduce((a,x)=>a+signalEvents(x),0)*100/allScanRecords.reduce((a,x)=>a+num(x.messages),0)).toFixed(2)+" events per 100 messages":"Not available"),
     "HISTORY COMPLETENESS: "+(legacyGap?legacyGap+" older scan(s) have aggregate totals but no individual detail from the former 30-scan retention cap. New scans are retained without that cap.":"All available individual scan entries are present."));
+   if(u){
+    const ownMessages=messages.filter(m=>m.name===name);
+    const ownFlagged=ownMessages.filter(m=>(m.flags||[]).length);
+    const ownGaps=Array.isArray(u.gaps)?u.gaps:[];
+    const ownAvgGap=ownGaps.length?ownGaps.reduce((a,b)=>a+b,0)/ownGaps.length:null;
+    lines.push("CURRENT SCAN ACTIVITY DETAILS:",
+     " • Messages attributed to this display name: "+u.count,
+     " • First observed message: "+(u.first?new Date(u.first).toISOString():"not recorded"),
+     " • Last observed message: "+(u.last?new Date(u.last).toISOString():"not recorded"),
+     " • Average gap between this user's messages: "+fmt(ownAvgGap),
+     " • Shortest recorded gap: "+(ownGaps.length?fmt(Math.min(...ownGaps)):"N/A"),
+     " • Longest recorded gap: "+(ownGaps.length?fmt(Math.max(...ownGaps)):"N/A"),
+     " • Messages with one or more review flags: "+ownFlagged.length,
+     " • Current live-display score (may include up to 10 historical adjustment points): "+scoreUser(u).score+"/100");
+   }
    if(currentScore){
     lines.push("CURRENT-SCAN CATEGORY BREAKDOWN:");
     for(const c of currentScore.components){
@@ -721,6 +736,18 @@ updateUaeBatchButton();
   lines.push(...[...phraseCounts].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).map(([x,c])=>c+" × "+x));
   lines.push("FREQUENT WORDS:");
   lines.push(...[...wordCounts].sort((a,b)=>b[1]-a[1]).map(([x,c])=>c+" × "+x));
+  section("Exact repeated-message clusters");
+  const duplicateRows=[...duplicateClusters.entries()].sort((a,b)=>(b[1].count||0)-(a[1].count||0));
+  if(duplicateRows.length){
+   for(const [phrase,cluster] of duplicateRows){
+    const namesIn=[...(cluster.names||new Set((cluster.times||[]).map(x=>x.name)))];
+    lines.push((cluster.count||0)+" occurrence(s) | participants: "+namesIn.join(", ")+" | text: "+phrase);
+   }
+  }else lines.push("No exact repeated-message clusters recorded.");
+  section("Minute-by-minute activity timeline");
+  const timeRows=[...timelineBuckets.entries()].sort((a,b)=>a[0]-b[0]);
+  if(timeRows.length)for(const [minute,count] of timeRows)lines.push(new Date(minute).toISOString()+" | "+count+" message(s)");
+  else lines.push("No timeline buckets recorded.");
   section("Global detection categories");
   lines.push(...[...patternCounts].sort((a,b)=>b[1]-a[1]).map(([x,c])=>x+" — "+c));
   section("Link and similarity intelligence");
