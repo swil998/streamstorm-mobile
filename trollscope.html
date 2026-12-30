@@ -286,11 +286,12 @@ function saveHistory(){
   const scanId=videoTitle+"|"+(startedAt||Date.now());
   for(const [name,u] of users){
    const p=db.profiles[name]||{displayName:name,totalScans:0,totalMessages:0,totals:{repeat:0,links:0,abuse:0,flood:0,caps:0,burst:0},scans:[],reviews:[],firstObserved:new Date(u.first).toISOString()};
+   p.scans=Array.isArray(p.scans)?p.scans:[];p.totals=p.totals||{repeat:0,links:0,abuse:0,flood:0,caps:0,burst:0};p.totalScans=Number(p.totalScans)||0;p.totalMessages=Number(p.totalMessages)||0;
    if(p.scans.some(x=>x.scanId===scanId))continue;
    const one={scanId,streamTitle:videoTitle,observedAt:new Date().toISOString(),messages:u.count,score:scoreUser(u).score,repeat:u.repeat,links:u.links,abuse:u.abuse,flood:u.flood,caps:u.caps,burst:u.burst};
    p.totalScans++;p.totalMessages+=u.count;
    for(const k of Object.keys(p.totals))p.totals[k]=(p.totals[k]||0)+(u[k]||0);
-   p.scans=Array.isArray(p.scans)?p.scans:[];p.scans.push(one);p.lastObserved=one.observedAt;
+   p.scans.push(one);p.lastObserved=one.observedAt;
    const review=reviewLabels.get(name);if(review){p.reviews=p.reviews||[];p.reviews.push({...review,observedAt:new Date().toISOString()});p.reviews=p.reviews.slice(-20)}
    db.profiles[name]=p;
   }
@@ -715,7 +716,7 @@ updateUaeBatchButton();
   lines.push(...nearCopyFindings.map(x=>x.a+" ↔ "+x.b+" | "+Math.round(x.similarity*100)+"% wording overlap | "+x.excerpt));
   section("Complete captured message ledger");
   lines.push("Every message received during this scan is listed in capture order. This is captured scan evidence, not a complete YouTube channel archive.");
-  messages.forEach((m,i)=>lines.push((i+1)+". ["+new Date(m.ts||now).toISOString()+"] "+(m.name||"Unknown display name")+" | message ID: "+(m.id||"not supplied")+" | channel ID: "+(m.channel_id||"not supplied")+" | flags: "+((m.flags||[]).join("; ")||"none")+"\n   "+String(m.text||"").replace(/\\s+/g," ").slice(0,2000)));
+  messages.forEach((m,i)=>lines.push((i+1)+". ["+new Date(m.ts||now).toISOString()+"] "+(m.name||"Unknown display name")+" | message ID: "+(m.id||"not supplied")+" | channel ID: "+(m.channel_id||"not supplied")+" | flags: "+((m.flags||[]).join("; ")||"none")+"\n   "+String(m.text||"").replace(/\s+/g," ").slice(0,2000)));
   section("Data quality, limitations and retention");
   lines.push("Only records received by this scan are included. API delays, deleted messages, rate limits, livestream restrictions, and connection interruptions can affect coverage.",
    "Display names are not verified identities. No inference about IP addresses, physical location, off-platform activity, or account ownership is made.",
