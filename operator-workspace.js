@@ -12,7 +12,7 @@
   const slug = value => String(value||"module").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,54) || "module";
   const moduleLabel = el => {
     const h=el.querySelector(":scope > h2,:scope > h3") || el.querySelector("h2,h3");
-    if(h){const clone=h.cloneNode(true);clone.querySelectorAll("button").forEach(b=>b.remove());return clone.textContent.trim();}
+    if(h){const clone=h.cloneNode(true);clone.querySelectorAll("button,.badge,[data-count]").forEach(b=>b.remove());return clone.textContent.trim();}
     return el.id || el.getAttribute("aria-label") || "module";
   };
   const assignIds = all => {
