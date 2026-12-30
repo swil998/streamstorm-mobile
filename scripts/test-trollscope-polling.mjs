@@ -18,6 +18,9 @@ assert.match(html, /PRIOR ALL-SCAN NORMALIZED SIGNAL RATE/);
 assert.match(html, /direction vs all earlier scans/);
 assert.match(html, /Raw message text from earlier scans is not stored/);
 assert.match(html, /Complete captured message ledger/);
+assert.match(html, /publicFindings=reportText\.split\("MODERATOR CONFIDENTIAL REPORT \| RESTRICTED"\)/);
+assert.match(html, /View chronological scan trend/);
+assert.match(html, /trend-bars/);
 assert.match(html, /window\.trollScopeFinalizeReports=/);
 assert.match(html, /reportFinalizedNotice/);
 assert.match(html, /historySavedForScan=false;active=true/);
@@ -35,4 +38,9 @@ assert.match(multiWorkspace, /textContent="Move down"/);
 const securityPage = fs.readFileSync("security.html", "utf8");
 assert.match(securityPage, /operator-workspace\.js\?v=2/);
 
-console.log("TrollScope polling, report finalization, longitudinal history, and module layout checks passed.");
+const worker = fs.readFileSync("functions/[[path]].js", "utf8");
+assert.match(worker, /function channelHistoryRetentionDays\(env\)/);
+assert.match(worker, /channelHistoryRetentionDays\(env\)\*86400000/);
+assert.match(worker, /retention_days:channelHistoryRetentionDays\(env\)/);
+
+console.log("TrollScope polling, report finalization, confidential report separation, historical evidence retention, trend visualization, and module layout checks passed.");
