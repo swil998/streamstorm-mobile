@@ -600,7 +600,7 @@ updateUaeBatchButton();
   const raw=c.reduce((a,b)=>a+b.points,0);
   return {components:c,raw,score:Math.min(100,raw)};
  };
- const buildOperatorReport=(now,dur)=>{
+ const buildOperatorReport=(now,dur,reason)=>{
   const db=channelKey?readHistory():{profiles:{}},profiles=db.profiles||{},scanId=videoTitle+"|"+(startedAt||0);
   const names=[...new Set([...users.keys(),...Object.keys(profiles)])].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
   const lines=[],bar="=".repeat(78),thin="-".repeat(78);
@@ -618,7 +618,7 @@ updateUaeBatchButton();
    "CHANNEL KEY: "+(channelKey||"Not available"),
    "SCAN STARTED: "+(startedAt?new Date(startedAt).toLocaleString():"Not recorded"),
    "REPORT GENERATED: "+now.toLocaleString(),
-   "FINALIZATION REASON: "+(window.trollScopeFinalizationReason||"Manual Report Center generation"),
+   "FINALIZATION REASON: "+(reason||"Manual Report Center generation"),
    "OBSERVATION WINDOW: "+fmt(dur),
    "MESSAGES CAPTURED: "+messages.length,
    "UNIQUE DISPLAY NAMES IN CURRENT SCAN: "+users.size,
@@ -690,6 +690,7 @@ updateUaeBatchButton();
     "CHANGE IN NORMALIZED SIGNAL RATE: "+(Number.isFinite(currentSignalRate)&&Number.isFinite(priorSignalRate)?(currentSignalRate-priorSignalRate>0?"+":"")+(currentSignalRate-priorSignalRate).toFixed(2)+" events per 100 messages":"N/A"),
     "BEHAVIOR DIRECTION: "+(u?direction(currentSignalRate,priorSignalRate):"NOT OBSERVED — no current comparison"),
     "MEAN SCORE ACROSS AVAILABLE SCAN RECORDS: "+(allScanRecords.length?scoreText(allScanRecords.map(x=>scoreBreakdown(x).score).reduce((a,b)=>a+b,0)/allScanRecords.length)+" across "+allScanRecords.length+" detailed scan(s)":"Not available"),
+    "NORMALIZED SIGNAL RATE ACROSS AVAILABLE SCANS: "+(allScanRecords.reduce((a,x)=>a+num(x.messages),0)>0?(allScanRecords.reduce((a,x)=>a+signalEvents(x),0)*100/allScanRecords.reduce((a,x)=>a+num(x.messages),0)).toFixed(2)+" events per 100 messages":"Not available"),
     "HISTORY COMPLETENESS: "+(legacyGap?legacyGap+" older scan(s) have aggregate totals but no individual detail from the former 30-scan retention cap. New scans are retained without that cap.":"All available individual scan entries are present."));
    if(currentScore){
     lines.push("CURRENT-SCAN CATEGORY BREAKDOWN:");
@@ -710,7 +711,7 @@ updateUaeBatchButton();
     for(const r of allScanRecords){
      const b=scoreBreakdown(r),priorMean=priorTimelineScores.length?priorTimelineScores.reduce((a,v)=>a+v,0)/priorTimelineScores.length:NaN;
      const diff=Number.isFinite(priorMean)?b.score-priorMean:NaN,currentRate=signalRate(r),previousRate=rollingMessages>0?rollingEvents*100/rollingMessages:NaN;
-     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | raw-score change vs earlier mean "+(Number.isFinite(diff)?(diff>0?"+":"")+diff.toFixed(1)+" points":"first retained scan")+" | normalized event rate "+(Number.isFinite(currentRate)?currentRate.toFixed(2):"N/A")+"/100 messages | direction vs all earlier scans "+direction(currentRate,previousRate)+" | repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
+     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | raw-score change vs earlier mean "+(Number.isFinite(diff)?(diff>0?"+":"")+diff.toFixed(1)+" points":"first retained scan")+" | normalized event rate "+(Number.isFinite(currentRate)?currentRate.toFixed(2):"N/A")+"/100 messages | direction vs all earlier scans "+direction(currentRate,previousRate)+" | point contributions ["+b.components.map(c=>c.key+"="+c.points).join(", ")+"] | raw counts repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
      priorTimelineScores.push(b.score);rollingMessages+=num(r.messages);rollingEvents+=signalEvents(r);
     }
    }else lines.push(" • No individual scan detail retained.");
@@ -796,7 +797,7 @@ updateUaeBatchButton();
     ].join("\n");
 
    }else if(mode==="operator"){
-    content=buildOperatorReport(now,dur);
+    content=buildOperatorReport(now,dur,reason);
    }else{
     content=reportText;
    }
