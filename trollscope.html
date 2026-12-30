@@ -740,7 +740,7 @@ updateUaeBatchButton();
   const duplicateRows=[...duplicateClusters.entries()].sort((a,b)=>(b[1].count||0)-(a[1].count||0));
   if(duplicateRows.length){
    for(const [phrase,cluster] of duplicateRows){
-    const namesIn=[...(cluster.names||new Set((cluster.times||[]).map(x=>x.name)))];
+    const namesIn=[...new Set((cluster.times||[]).map(x=>x.name))];
     lines.push((cluster.count||0)+" occurrence(s) | participants: "+namesIn.join(", ")+" | text: "+phrase);
    }
   }else lines.push("No exact repeated-message clusters recorded.");
