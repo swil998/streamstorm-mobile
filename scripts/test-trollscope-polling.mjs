@@ -13,7 +13,10 @@ for (const [i, match] of scripts.entries()) vm.runInNewContext("new Function(" +
 assert.match(html, /value="operator">Application Operator Report/);
 assert.match(html, /const buildOperatorReport=/);
 assert.match(html, /MEAN SCORE ACROSS AVAILABLE SCAN RECORDS/);
-assert.match(html, /change vs all earlier retained scans/);
+assert.match(html, /raw-score change vs earlier mean/);
+assert.match(html, /PRIOR ALL-SCAN NORMALIZED SIGNAL RATE/);
+assert.match(html, /direction vs all earlier scans/);
+assert.match(html, /Raw message text from earlier scans is not stored/);
 assert.match(html, /Complete captured message ledger/);
 assert.match(html, /window\.trollScopeFinalizeReports=/);
 assert.match(html, /reportFinalizedNotice/);
