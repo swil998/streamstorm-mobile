@@ -28,5 +28,11 @@ assert.match(workspace, /const moduleLabel/);
 assert.match(workspace, /Save Module Layout/);
 assert.match(workspace, /Restore Default Layout/);
 assert.match(workspace, /pointermove/);
+const multiWorkspace = fs.readFileSync("workspace.html", "utf8");
+assert.match(multiWorkspace, /id="saveLayout"/);
+assert.match(multiWorkspace, /textContent="Move up"/);
+assert.match(multiWorkspace, /textContent="Move down"/);
+const securityPage = fs.readFileSync("security.html", "utf8");
+assert.match(securityPage, /operator-workspace\.js\?v=2/);
 
 console.log("TrollScope polling, report finalization, longitudinal history, and module layout checks passed.");
