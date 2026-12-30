@@ -43,4 +43,4 @@ $("reports").addEventListener("click",async e=>{const c=e.target.closest(".copy"
 $("copyLink").onclick=async()=>{const v=$("suspiciousLink").value;if(!v){$("incidentNote").textContent="No link entered.";return}try{await navigator.clipboard.writeText(v);$("incidentNote").textContent="Copied. The link was not opened or checked."}catch{$("incidentNote").textContent="Clipboard unavailable; select and copy the text manually."}};
 $("clearLink").onclick=()=>$("suspiciousLink").value="";
 load();
-</script></body></html>
+</script><script src="/operator-workspace.js?v=2"></script></body></html>
