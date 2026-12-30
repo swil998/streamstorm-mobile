@@ -585,6 +585,155 @@ updateUaeBatchButton();
   reports.forEach(item=>{const row=document.createElement("div");row.className="item";const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("div");meta.className="muted";meta.textContent=new Date(item.createdAt).toLocaleString()+" · "+item.mode+" · "+item.messageCount+" messages";const actions=document.createElement("div");actions.className="row";const view=document.createElement("button");view.className="alt";view.textContent="Preview";view.onclick=()=>select(item.id);const dl=document.createElement("button");dl.className="alt";dl.textContent="Download";dl.onclick=()=>download(item);const txt=document.createElement("button");txt.className="alt";txt.textContent="TXT";txt.onclick=()=>downloadTxt(item);const print=document.createElement("button");print.className="alt";print.textContent="Print / PDF";print.onclick=()=>printReport(item);const del=document.createElement("button");del.className="stop";del.textContent="Delete";del.onclick=()=>{reports=reports.filter(x=>x.id!==item.id);if(selected===item.id){selected=null;$r("recentReportPreview").classList.add("hidden")}save();render()};actions.append(view,dl,txt,print,del);row.append(title,meta,actions);box.append(row)});
   const latest=reports[0];$r("downloadLatestReport").disabled=!latest;$r("downloadLatestTxt").disabled=!latest;$r("printLatestReport").disabled=!latest;
  };
+
+ const scoreBreakdown=x=>{
+  const val=k=>Math.max(0,Number(x&&x[k])||0);
+  const c=[
+   {key:"repeat",label:"Repeated messages",count:val("repeat"),points:val("repeat")>=2?Math.min(30,val("repeat")*8):0,formula:"2+ occurrences: min(30, count × 8)"},
+   {key:"links",label:"Link posts",count:val("links"),points:val("links")>=3?Math.min(18,(val("links")-2)*6):0,formula:"3+ posts: min(18, (count − 2) × 6)"},
+   {key:"flood",label:"Flood-like messages",count:val("flood"),points:val("flood")>=2?Math.min(20,val("flood")*7):0,formula:"2+ occurrences: min(20, count × 7)"},
+   {key:"abuse",label:"Potentially abusive wording",count:val("abuse"),points:val("abuse")>=1?Math.min(25,val("abuse")*12):0,formula:"1+ occurrence: min(25, count × 12)"},
+   {key:"caps",label:"Uppercase-heavy messages",count:val("caps"),points:val("caps")>=3?Math.min(10,val("caps")*3):0,formula:"3+ occurrences: min(10, count × 3)"},
+   {key:"burst",label:"Rapid posting bursts",count:val("burst"),points:val("burst")>=3?Math.min(12,val("burst")*3):0,formula:"3+ bursts: min(12, count × 3)"}
+  ];
+  const raw=c.reduce((a,b)=>a+b.points,0);
+  return {components:c,raw,score:Math.min(100,raw)};
+ };
+ const buildOperatorReport=(now,dur)=>{
+  const db=channelKey?readHistory():{profiles:{}},profiles=db.profiles||{},scanId=videoTitle+"|"+(startedAt||0);
+  const names=[...new Set([...users.keys(),...Object.keys(profiles)])].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
+  const lines=[],bar="=".repeat(78),thin="-".repeat(78);
+  const section=t=>lines.push("",bar,t.toUpperCase(),bar);
+  const num=x=>Number(x)||0,rate=(x,m)=>m>0?(x*100/m).toFixed(2):"N/A";
+  const scoreText=x=>Number.isFinite(x)?x.toFixed(1)+"/100":"N/A";
+  const direction=(cur,base)=>!Number.isFinite(cur)||!Number.isFinite(base)?"INSUFFICIENT BASELINE":cur<=base-3?"IMPROVING — fewer measured indicators":cur>=base+3?"WORSENING — more measured indicators":"STABLE — within three points";
+  const currentMap=new Map([...users.entries()].map(([name,u])=>[name,{scanId,streamTitle:videoTitle,observedAt:now.toISOString(),messages:u.count,repeat:u.repeat,links:u.links,abuse:u.abuse,flood:u.flood,caps:u.caps,burst:u.burst}]));
+  lines.push("TROLLSCOPE | APPLICATION OPERATOR REPORT",bar,
+   "REPORT CLASSIFICATION: CONFIDENTIAL — APPLICATION OPERATOR",
+   "STREAM: "+(videoTitle||"Not recorded"),
+   "CHANNEL KEY: "+(channelKey||"Not available"),
+   "SCAN STARTED: "+(startedAt?new Date(startedAt).toLocaleString():"Not recorded"),
+   "REPORT GENERATED: "+now.toLocaleString(),
+   "FINALIZATION REASON: "+(window.trollScopeFinalizationReason||"Manual Report Center generation"),
+   "OBSERVATION WINDOW: "+fmt(dur),
+   "MESSAGES CAPTURED: "+messages.length,
+   "UNIQUE DISPLAY NAMES IN CURRENT SCAN: "+users.size,
+   "CUMULATIVE HISTORY RECORDING: "+($("historyOn")&&$("historyOn").checked?"Enabled":"Disabled for this scan"),
+   "HISTORY SCOPE: This browser and device; not synchronized across browsers or devices");
+  section("Operator overview");
+  lines.push("This is the comprehensive operator record. It includes current-scan evidence, measurement calculations, longitudinal display-name comparisons, cumulative totals, and moderator-only material.",
+   "Historical matching is by exact display-name string within this channel's local browser history. It does not prove that the same person controlled an account across sessions.",
+   "A lower score means fewer measured negative indicators under the current rules. It does not prove positive intent, rehabilitation, or a person's character.",
+   "A higher score means more measured negative indicators were recorded. It does not prove malicious intent. Human review remains necessary.");
+  section("Current scan metrics");
+  const flagged=messages.filter(m=>(m.flags||[]).length);
+  const gaps=[...users.values()].flatMap(u=>u.gaps||[]);
+  const avgGap=gaps.length?gaps.reduce((a,b)=>a+b,0)/gaps.length:null;
+  lines.push("Messages captured: "+messages.length,"Unique display names: "+users.size,
+   "Messages with one or more flags: "+flagged.length,
+   "Average inter-message gap: "+fmt(avgGap),
+   "Message rate: "+(dur>0?(messages.length/(dur/60000)).toFixed(2)+" per minute":"N/A"),
+   "Repeated phrase entries: "+phraseCounts.size,"Distinct word entries: "+wordCounts.size,
+   "Flag categories observed: "+patternCounts.size,"Unique link domains: "+domainCounts.size);
+  section("Behavior measurement methodology");
+  lines.push("Each username receives a per-scan raw indicator score from six rule-based categories. Points are awarded only when a category threshold is met. Category points are added and the final score is capped at 100.",
+   "REPEATED MESSAGES: 2+ occurrences; min(30, count × 8).",
+   "LINK POSTS: 3+ posts; min(18, (count − 2) × 6).",
+   "FLOOD-LIKE MESSAGES: 2+; min(20, count × 7).",
+   "POTENTIALLY ABUSIVE WORDING: 1+; min(25, count × 12).",
+   "UPPERCASE-HEAVY MESSAGES: 3+; min(10, count × 3).",
+   "RAPID POSTING BURSTS: 3+; min(12, count × 3).",
+   "RAW SCORE = sum of category points, capped at 100.",
+   "The existing live display may include a separate historical adjustment of up to 10 points. This report separates raw current-scan scoring from longitudinal comparisons so the trend is auditable.",
+   "These heuristics are not a validated psychological or behavioral diagnosis. Category counts may overlap and contextual false positives are possible.");
+  section("Per-username longitudinal assessment");
+  lines.push("For each display name, the current scan is compared with all prior individual scan records retained for that name. The baseline is the arithmetic mean of prior per-scan raw scores.",
+   "IMPROVING: current score is at least 3 points below the prior-scan average.",
+   "WORSENING: current score is at least 3 points above the prior-scan average.",
+   "STABLE: within 3 points of the prior-scan average.",
+   "FIRST OBSERVED / INSUFFICIENT BASELINE: no prior individual scan record is available.",
+   "Category rates are also compared per 100 messages to reduce distortion from different message volumes. Improvement means fewer measured indicators, not proof of positive intent.");
+  for(const name of names){
+   const p=profiles[name]||{},u=users.get(name),records=Array.isArray(p.scans)?p.scans.slice():[];
+   records.sort((a,b)=>String(a.observedAt||"").localeCompare(String(b.observedAt||"")));
+   const savedCurrent=records.find(x=>x.scanId===scanId);
+   const current=u?currentMap.get(name):(savedCurrent||null);
+   const prior=records.filter(x=>x.scanId!==scanId);
+   const currentScore=current?scoreBreakdown(current):null;
+   const priorScores=prior.map(x=>scoreBreakdown(x).score);
+   const baseline=priorScores.length?priorScores.reduce((a,b)=>a+b,0)/priorScores.length:NaN;
+   const delta=currentScore&&Number.isFinite(baseline)?currentScore.score-baseline:NaN;
+   const allTotals=p.totals||{};
+   const notSaved=!!u&&!savedCurrent;
+   const totals={};for(const k of ["repeat","links","flood","abuse","caps","burst"])totals[k]=num(allTotals[k])+(notSaved?num(u[k]):0);
+   const totalMessages=num(p.totalMessages)+(notSaved?num(u.count):0);
+   const totalScans=num(p.totalScans)+(notSaved?1:0);
+   const legacyGap=Math.max(0,totalScans-records.length-(notSaved?1:0));
+   lines.push("",thin,"USERNAME: "+name,
+    "CURRENT SCAN STATUS: "+(u?"Observed in this scan":"Not observed in current scan"),
+    "TOTAL RECORDED SCANS: "+totalScans,
+    "TOTAL MESSAGES ACROSS SCANS: "+totalMessages,
+    "PRIOR SCAN BASELINE: "+(priorScores.length?scoreText(baseline)+" across "+priorScores.length+" retained prior scan(s)":"No prior scan baseline"),
+    "CURRENT RAW SCORE: "+(currentScore?scoreText(currentScore.score):"Not scored in this scan"),
+    "CHANGE FROM PRIOR AVERAGE: "+(Number.isFinite(delta)?(delta>0?"+":"")+delta.toFixed(1)+" points":"N/A"),
+    "BEHAVIOR DIRECTION: "+(u?direction(currentScore&&currentScore.score,baseline):"NOT OBSERVED — no current comparison"),
+    "HISTORY COMPLETENESS: "+(legacyGap?legacyGap+" older scan(s) have aggregate totals but no individual detail from the former 30-scan retention cap. New scans are retained without that cap.":"All available individual scan entries are present."));
+   if(currentScore){
+    lines.push("CURRENT-SCAN CATEGORY BREAKDOWN:");
+    for(const c of currentScore.components){
+     const priorRates=prior.filter(x=>num(x.messages)>0).map(x=>num(x[c.key])*100/num(x.messages));
+     const baseRate=priorRates.length?priorRates.reduce((a,b)=>a+b,0)/priorRates.length:NaN;
+     const curRate=num(current[c.key])*100/Math.max(1,num(current.messages));
+     const catDir=!Number.isFinite(baseRate)?"NO BASELINE":curRate<baseRate-0.25?"IMPROVING":curRate>baseRate+0.25?"WORSENING":"STABLE";
+     lines.push(" • "+c.label+": count "+c.count+"; score points "+c.points+"; formula "+c.formula+"; current "+curRate.toFixed(2)+" per 100 messages; prior average "+(Number.isFinite(baseRate)?baseRate.toFixed(2):"N/A")+"; "+catDir);
+    }
+    lines.push("Raw points before cap: "+currentScore.raw+"; final current-scan score: "+currentScore.score+"/100.");
+   }else lines.push("No current-scan category data for this display name.");
+   lines.push("CUMULATIVE INDICATOR TOTALS ACROSS RECORDED SCANS:");
+   for(const k of ["repeat","links","flood","abuse","caps","burst"])lines.push(" • "+k+": "+totals[k]+" total; "+rate(totals[k],totalMessages)+" per 100 messages");
+   lines.push("ALL AVAILABLE INDIVIDUAL SCAN RESULTS:");
+   if(records.length){
+    for(const r of records){
+     const b=scoreBreakdown(r);
+     lines.push(" • "+(r.observedAt?new Date(r.observedAt).toLocaleString():"Date not recorded")+" | "+(r.streamTitle||"Stream not recorded")+" | "+num(r.messages)+" messages | raw score "+b.score+"/100 | repeat "+num(r.repeat)+", links "+num(r.links)+", flood "+num(r.flood)+", abuse "+num(r.abuse)+", caps "+num(r.caps)+", burst "+num(r.burst));
+    }
+   }else lines.push(" • No individual scan detail retained.");
+  }
+  section("Global repeated phrases and word frequencies");
+  lines.push("REPEATED PHRASES:");
+  lines.push(...[...phraseCounts].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).map(([x,c])=>c+" × "+x));
+  lines.push("FREQUENT WORDS:");
+  lines.push(...[...wordCounts].sort((a,b)=>b[1]-a[1]).map(([x,c])=>c+" × "+x));
+  section("Global detection categories");
+  lines.push(...[...patternCounts].sort((a,b)=>b[1]-a[1]).map(([x,c])=>x+" — "+c));
+  section("Link and similarity intelligence");
+  lines.push("LINK DOMAINS:");
+  lines.push(...[...domainCounts].sort((a,b)=>b[1]-a[1]).map(([x,c])=>x+" — "+c));
+  lines.push("SIMILAR USERNAME STRINGS:");
+  lines.push(...similarNames().map(x=>x+" (string similarity only; not identity evidence)"));
+  lines.push("NEAR-COPY MESSAGE OBSERVATIONS:");
+  lines.push(...nearCopyFindings.map(x=>x.a+" ↔ "+x.b+" | "+Math.round(x.similarity*100)+"% wording overlap | "+x.excerpt));
+  section("Complete captured message ledger");
+  lines.push("Every message received during this scan is listed in capture order. This is captured scan evidence, not a complete YouTube channel archive.");
+  messages.forEach((m,i)=>lines.push((i+1)+". ["+new Date(m.ts||now).toISOString()+"] "+(m.name||"Unknown display name")+" | message ID: "+(m.id||"not supplied")+" | channel ID: "+(m.channel_id||"not supplied")+" | flags: "+((m.flags||[]).join("; ")||"none")+"\n   "+String(m.text||"").replace(/\\s+/g," ").slice(0,2000)));
+  section("Data quality, limitations and retention");
+  lines.push("Only records received by this scan are included. API delays, deleted messages, rate limits, livestream restrictions, and connection interruptions can affect coverage.",
+   "Display names are not verified identities. No inference about IP addresses, physical location, off-platform activity, or account ownership is made.",
+   "Local longitudinal history is stored in this browser on this device. It is not automatically synchronized across devices or browsers.",
+   "Individual scan summaries are now retained without the former 30-scan cap. Browser storage quotas can still limit retention; a save failure is reported in the application.",
+   "Legacy profiles may retain cumulative totals for older scans while keeping only the most recent 30 individual scan records. The report marks this gap rather than inventing missing detail.",
+   "A scan with history recording disabled cannot contribute to future longitudinal comparisons. Keep cumulative history enabled for long-term analysis.");
+  section("MODERATOR CONFIDENTIAL REPORT | RESTRICTED");
+  lines.push("FOR THE CHANNEL OWNER / AUTHORIZED MODERATION TEAM ONLY. Do not distribute this section with public streamer-facing material.",
+   "Moderator review labels and notes:");
+  lines.push(...[...reviewLabels].map(([name,r])=>name+" | "+r.status+" | "+(r.note||"No reviewer note")));
+  lines.push("Known-account review entries:");
+  lines.push(...readKnownTrolls().map(x=>x.name+" | flagged "+(x.flaggedAt||"date not recorded")+" | "+(x.streamTitle||"stream not recorded")));
+  lines.push("",thin,"TROLLSCOPE — MODERATOR CONFIDENTIAL REPORT",
+   "CONFIDENTIAL MODERATOR REVIEW • FOR AUTHORIZED RECIPIENTS ONLY",
+   "Automated indicators are review aids and must not be treated as proof of intent or identity.",thin);
+  return lines.join("\n");
+ };
  const htmlDoc=item=>'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+escHtml(item.title)+'</title><style>@page{size:letter;margin:0.68in 0.62in 0.82in}*{box-sizing:border-box}body{font:10.5pt/1.5 Arial,sans-serif;color:#253243;margin:0}header{background:#14263d;color:#fff;padding:22px 24px;margin-bottom:22px}header .brand{font-size:9pt;letter-spacing:2px;color:#cbd9e5;font-weight:bold}header h1{font-size:23pt;line-height:1.15;margin:8px 0}header p{margin:0;color:#dce7f0;font-size:10pt}.meta{border:1px solid #d7e0e8;background:#f4f7fa;padding:12px 15px;margin-bottom:18px}.meta b{color:#14263d}.report-body{border:1px solid #d7e0e8;padding:18px 20px;background:#fff}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:9pt/1.45 Arial,sans-serif;margin:0;color:#253243}.note{background:#fff5e8;padding:12px 14px;border-left:4px solid #b56a22;margin-top:16px;font-size:9pt}.confidential-footer{position:fixed;bottom:-0.53in;left:0;right:0;border-top:1px solid #cbd5df;padding-top:8px;text-align:center;color:#667587;font-size:7.5pt;letter-spacing:.5px}@media screen{body{max-width:900px;margin:28px auto;padding:0 22px}.confidential-footer{position:static;margin-top:28px}}</style></head><body><header><div class="brand">TROLLSCOPE</div><h1>Stream Chat Behavior Report</h1><p>Structured session findings and moderator review record</p></header><div class="meta"><b>REPORT:</b> '+escHtml(item.title)+'<br><b>GENERATED:</b> '+escHtml(new Date(item.createdAt).toLocaleString())+'<br><b>FORMAT:</b> '+escHtml(item.mode)+' · '+escHtml(String(item.messageCount))+' messages analyzed</div><div class="report-body"><pre>'+escHtml(item.content)+'</pre></div><p class="note"><b>Interpretation:</b> Behavior indicators are review prompts, not proof of intent or identity. Review original message context before taking moderation action.</p><div class="confidential-footer">TROLLSCOPE &nbsp;•&nbsp; CONFIDENTIAL MODERATOR REVIEW &nbsp;•&nbsp; FOR AUTHORIZED RECIPIENTS ONLY</div></body></html>';
  const download=item=>{const blob=new Blob([htmlDoc(item)],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(item.title)+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
  const downloadTxt=item=>{const blob=new Blob([item.content+"\n"],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(item.title)+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
