@@ -9,4 +9,21 @@ assert.match(html, /messages\.filter\(m=>Array\.isArray\(m\.flags\)/);
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length, "TrollScope client script is present");
 for (const [i, match] of scripts.entries()) vm.runInNewContext("new Function(" + JSON.stringify(match[1]) + ")", {}, { timeout: 1000 });
-console.log("TrollScope polling regression checks passed.");
+
+assert.match(html, /value="operator">Application Operator Report/);
+assert.match(html, /const buildOperatorReport=/);
+assert.match(html, /MEAN SCORE ACROSS AVAILABLE SCAN RECORDS/);
+assert.match(html, /change vs all earlier retained scans/);
+assert.match(html, /Complete captured message ledger/);
+assert.match(html, /window\.trollScopeFinalizeReports=/);
+assert.match(html, /reportFinalizedNotice/);
+assert.match(html, /historySavedForScan=false;active=true/);
+assert.match(html, /p\.scans\.push\(one\);p\.lastObserved/);
+assert.doesNotMatch(html, /p\.scans=p\.scans\.slice\(-30\)/);
+const workspace = fs.readFileSync("operator-workspace.js", "utf8");
+assert.match(workspace, /const moduleLabel/);
+assert.match(workspace, /Save Module Layout/);
+assert.match(workspace, /Restore Default Layout/);
+assert.match(workspace, /pointermove/);
+
+console.log("TrollScope polling, report finalization, longitudinal history, and module layout checks passed.");
