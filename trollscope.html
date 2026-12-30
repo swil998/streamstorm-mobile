@@ -100,7 +100,7 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}body{letter-spacing:.005em;-
  <div class="row"><button id="generateShareReport" disabled>Generate & Save Report</button><button class="alt" id="downloadLatestReport" disabled>Download Latest</button><button class="alt" id="printLatestReport" disabled>Print / Save PDF</button></div>
  <p class="muted" id="reportCenterStatus" aria-live="polite">Load and analyze a chat before generating a report.</p>
  <div id="recentReportList" class="feed" style="height:auto;max-height:320px"><div class="item muted">No reports generated yet.</div></div>
- <div id="recentReportPreview" class="hidden" style="margin-top:12px"><h3 id="recentReportPreviewTitle" style="font-size:14px"></h3><pre id="recentReportPreviewBody" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#090b11;border:1px solid var(--line);border-radius:10px;padding:12px"></pre><div class="row"><button class="alt" id="downloadSelectedReport">Download This Report</button><button class="alt" id="printSelectedReport">Print / Save PDF</button></div></div>
+ <div id="recentReportPreview" class="hidden" style="margin-top:12px"><h3 id="recentReportPreviewTitle" style="font-size:14px"></h3><pre id="recentReportPreviewBody" class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#090b11;border:1px solid var(--line);border-radius:10px;padding:12px"></pre><div class="row"><button class="alt" id="downloadSelectedReport">Download HTML</button><button class="alt" id="downloadSelectedTxt">Download TXT</button><button class="alt" id="printSelectedReport">Print / Save PDF</button></div></div>
  <div class="notice">Important: Reports describe only the chat records available to this scan. Flagged behavior is a prompt for human review, not proof of intent or identity. Reports remain in this browser unless you download and share them.</div>
 </section>
 <section class="card" id="uaeReviewCard"><h2>UAE local batch analysis</h2><p class="muted">Send the currently loaded chat batch to the UAE local processor for a second-pass review of duplicate IDs, repeated text, links and unusual capitalization. This is an on-demand local operation; it does not send chat messages or call an external AI provider.</p><div class="row"><button class="alt" id="uaeAnalyze" disabled>Analyze loaded chat with UAE</button><span class="badge" id="uaeBatchState">Waiting for chat messages</span></div><p class="muted" id="uaeBatchStatus" aria-live="polite">UAE is not connected to this scan until you run the analysis.</p><div class="feed" id="uaeBatchResults" style="height:auto;max-height:220px"><div class="item muted">No UAE batch results yet.</div></div></section>
@@ -198,7 +198,78 @@ $("pause").onclick=()=>{if(!active)return;if(!paused){paused=true;pausedAt=Date.
 function stopScan(reason="Stopped by operator"){stopSharedChat();if(pollTimer)clearTimeout(pollTimer);if(clockTimer)clearInterval(clockTimer);if(paused)pausedTotal+=Date.now()-pausedAt;active=false;paused=false;setStatus("Scan finalized");saveHistory();$("start").disabled=!chatId;$("pause").disabled=true;$("stop").disabled=true;$("pause").textContent="Pause";renderMetrics();buildReport(reason)}
 $("stop").onclick=()=>stopScan();
 function similarNames(){const names=[...users.keys()],pairs=[];for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const a=names[i].toLowerCase(),b=names[j].toLowerCase();if(a===b)continue;const shorter=Math.min(a.length,b.length),common=[...a].filter(c=>b.includes(c)).length,ratio=common/Math.max(a.length,b.length);if(shorter>=4&&ratio>=.82)pairs.push(names[i]+" ↔ "+names[j])}return pairs.slice(0,20)}
-function buildReport(reason="Live snapshot"){const dur=startedAt?Math.max(0,Date.now()-startedAt-pausedTotal-(paused?Date.now()-pausedAt:0)):0,rank=[...users.values()].map(u=>({u,...scoreUser(u)})).sort((a,b)=>b.score-a.score);const avg=messages.length>1?(messages[messages.length-1].ts-messages[0].ts)/(messages.length-1):null;const repeated=[...phraseCounts].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,20);const words=[...wordCounts].sort((a,b)=>b[1]-a[1]).slice(0,25);reportText="TROLLSCOPE — STREAM CHAT BEHAVIOR REPORT\nStream: "+videoTitle+"\nGenerated: "+new Date().toLocaleString()+"\nStatus: "+reason+"\nDuration: "+fmt(dur)+"\nMessages: "+messages.length+"\nUnique usernames: "+users.size+"\nRoom average interval: "+fmt(avg)+"\n\nIMPORTANT: Behavior-risk scores summarize observed chat patterns only. They are not a validated probability of trolling, a personality profile, or proof of intent. Review message context before taking action.\n\nINDIVIDUAL ASSESSMENTS\n"+rank.map(({u,score,indicators})=>u.name+" | "+score+"/100 | "+u.count+" messages | "+(indicators.join("; ")||"No flagged indicators")).join("\n")+"\n\nREPEATED CONTENT\n"+repeated.map(([p,c])=>c+"× "+p).join("\n")+"\n\nFREQUENT WORDS\n"+words.map(([w,c])=>w+" : "+c).join("\n")+"\n\nSIMILAR USERNAME STRINGS (not identity matches)\n"+(similarNames().join("\n")||"None detected")+"\n\nFLAG COUNTS\n"+[...patternCounts].map(([p,c])=>p+" : "+c).join("\n")+"\n\nMODERATOR REVIEW LABELS\n"+[...reviewLabels].map(([n,r])=>n+" | "+r.status+" | "+r.note).join("\n");$("report").textContent=reportText;return {rank,reason,dur,avg,repeated,words}}
+function buildReport(reason="Live snapshot"){
+ const now=new Date(),dur=startedAt?Math.max(0,now.getTime()-startedAt-pausedTotal-(paused?now.getTime()-pausedAt:0)):0;
+ const rank=[...users.values()].map(u=>({u,...scoreUser(u)})).sort((a,b)=>b.score-a.score);
+ const avg=messages.length>1?(messages[messages.length-1].ts-messages[0].ts)/(messages.length-1):null;
+ const repeated=[...phraseCounts].filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,30);
+ const words=[...wordCounts].sort((a,b)=>b[1]-a[1]).slice(0,30);
+ const flags=[...patternCounts].sort((a,b)=>b[1]-a[1]);
+ const flagged=messages.filter(m=>Array.isArray(m.flags)&&m.flags.length);
+ const reviews=[...reviewLabels].map(([name,r])=>({name,...r}));
+ const history=channelKey?readHistory():{profiles:{}};
+ const profiles=Object.entries(history.profiles||{}).sort((a,b)=>(b[1].totalScans||0)-(a[1].totalScans||0));
+ const known=readKnownTrolls();
+ const lines=[],bar="======================================================================",thin="----------------------------------------------------------------------";
+ const section=t=>{lines.push("",bar,t.toUpperCase(),bar)};
+ lines.push("TROLLSCOPE | STREAM CHAT BEHAVIOR REPORT",bar,
+ "STREAM: "+(videoTitle||"Not recorded"),
+ "GENERATED: "+now.toLocaleString(),
+ "REPORT STATUS: "+reason,
+ "OBSERVATION WINDOW: "+fmt(dur),
+ "MESSAGES ANALYZED: "+messages.length,
+ "UNIQUE CHAT DISPLAY NAMES: "+users.size,
+ "ROOM AVERAGE MESSAGE INTERVAL: "+fmt(avg),
+ "FLAGGED MESSAGES: "+flagged.length,
+ "REVIEW SENSITIVITY: "+($("moderationStrictness")?.value||"not recorded"));
+ section("Reader orientation");
+ lines.push("This report organizes observable chat activity and automated review indicators from the records received during this scan.",
+ "Behavior-risk scores summarize observed chat patterns only. They are not a validated probability of trolling, a personality profile, verified identity, or proof of intent.",
+ "Review original message context before taking moderation action. Quoted language, counterspeech, jokes, discussion, and benign high-volume participation can produce false positives.",
+ "Display-name matches and similar username strings are text observations only; they do not establish that accounts belong to the same person.");
+ section("Session overview");
+ lines.push("Scan duration: "+fmt(dur),"Messages received: "+messages.length,"Unique display names: "+users.size,
+ "Messages containing one or more flags: "+flagged.length,
+ "Average room interval: "+fmt(avg),
+ "Message rate: "+(dur>0?(messages.length/(dur/60000)).toFixed(1)+" messages/minute":"Not available"));
+ section("Individual username assessments");
+ rank.forEach(({u,score,indicators},i)=>lines.push((i+1)+". "+u.name+" | "+score+"/100 | "+u.count+" message(s) | "+(indicators.join("; ")||"No flagged indicators")));
+ section("Repeated content");
+ lines.push(...(repeated.length?repeated.map(([p,c])=>c+" occurrence(s): "+p):["No repeated phrases or exact messages detected."]));
+ section("Frequent words");
+ lines.push(...(words.length?words.map(([w,c])=>w+" — "+c):["No word-frequency data available."]));
+ section("Flag counts");
+ lines.push(...(flags.length?flags.map(([name,count])=>name+" — "+count):["No flag categories recorded."]));
+ section("Username string similarity");
+ const similar=similarNames();lines.push(...(similar.length?similar.map(x=>x+" (text similarity only; not an identity match)"):["No similar username strings detected."]));
+ section("Near-copy message correlations");
+ lines.push(...(nearCopyFindings.length?nearCopyFindings.map(x=>x.a+" ↔ "+x.b+" | "+Math.round(x.similarity*100)+"% wording overlap; review context"):["None detected. Wording similarity is not proof of coordination."]));
+ section("Link intelligence");
+ const links=[...domainCounts].sort((a,b)=>b[1]-a[1]);
+ lines.push(...(links.length?links.map(([domain,count])=>domain+" — "+count+" occurrence(s)"):["No link domains recorded."]));
+ section("Longitudinal display-name observations");
+ lines.push("Same exact display-name strings only. These records do not verify identity.");
+ lines.push(...(profiles.length?profiles.map(([name,p])=>name+" | "+(p.totalScans||0)+" scan(s) | "+(p.totalMessages||0)+" total message(s) | last observed "+(p.lastObserved?new Date(p.lastObserved).toLocaleString():"not recorded")):["No saved longitudinal profiles available for this channel."]));
+ section("Flagged message review excerpts");
+ lines.push("Message excerpts below are included to help the moderator locate and review the observed signal. They are not standalone findings of misconduct.");
+ lines.push(...(flagged.length?flagged.map((m,i)=>(i+1)+". ["+new Date(m.ts||Date.now()).toLocaleTimeString()+"] "+(m.name||m.author||"Unknown")+
+ "\n   Indicators: "+m.flags.join("; ")+"\n   Message: "+String(m.text||"").replace(/\\s+/g," ").slice(0,500)):["No flagged message excerpts recorded."]));
+ section("Scan limitations and interpretation");
+ lines.push("Coverage is limited to messages received by this scan. Delays, deleted messages, API availability, chat restrictions, or incomplete retrieval may affect coverage.",
+ "A zero score does not necessarily mean no language observation was recorded. A score is a prioritization aid, not a verdict.",
+ "TrollScope does not receive viewer IP addresses from standard YouTube chat data. No identity, location, or off-platform behavior is inferred by this report.",
+ "Human review of the original conversation is required before warnings, mutes, blocks, or escalation.");
+ section("MODERATOR CONFIDENTIAL REPORT | RESTRICTED");
+ lines.push("FOR THE CHANNEL OWNER / AUTHORIZED MODERATION TEAM ONLY. Do not include this section in public-facing summaries.",
+ "Moderator review labels:");
+ lines.push(...(reviews.length?reviews.map(r=>r.name+" | "+r.status+" | "+(r.note||"No reviewer note")):["No moderator review labels recorded."]));
+ lines.push("Moderator-maintained known-account review list:");
+ lines.push(...(known.length?known.map(x=>x.name+" | flagged "+(x.flaggedAt?new Date(x.flaggedAt).toLocaleString():"date not recorded")+" | "+(x.streamTitle||"stream not recorded")):["No known-account review entries recorded."]));
+ lines.push("",thin,"TROLLSCOPE — MODERATOR CONFIDENTIAL REPORT",
+ "CONFIDENTIAL MODERATOR REVIEW • FOR AUTHORIZED RECIPIENTS ONLY",
+ "Automated indicators are review aids and must not be treated as proof of intent or identity.",thin);
+ reportText=lines.join("\n");$("report").textContent=reportText;return {rank,reason,dur,avg,repeated,words,flagged,profiles,reviews};
+}
 function download(name,body,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([body],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function exportTxt(){buildReport("Report snapshot");download("trollscope-report.txt",reportText,"text/plain")}
 function exportDoc(){buildReport("Report snapshot");const html="<html><head><meta charset='utf-8'></head><body><pre style='font-family:Arial;white-space:pre-wrap'>"+esc(reportText)+"</pre></body></html>";download("trollscope-report.doc",html,"application/msword")}
@@ -510,13 +581,13 @@ updateUaeBatchButton();
  const render=()=>{
   const box=$r("recentReportList");if(!box)return;box.replaceChildren();
   if(!reports.length){const empty=document.createElement("div");empty.className="item muted";empty.textContent="No reports generated yet.";box.append(empty)}
-  reports.forEach(item=>{const row=document.createElement("div");row.className="item";const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("div");meta.className="muted";meta.textContent=new Date(item.createdAt).toLocaleString()+" · "+item.mode+" · "+item.messageCount+" messages";const actions=document.createElement("div");actions.className="row";const view=document.createElement("button");view.className="alt";view.textContent="Preview";view.onclick=()=>select(item.id);const dl=document.createElement("button");dl.className="alt";dl.textContent="Download";dl.onclick=()=>download(item);const print=document.createElement("button");print.className="alt";print.textContent="Print / PDF";print.onclick=()=>printReport(item);const del=document.createElement("button");del.className="stop";del.textContent="Delete";del.onclick=()=>{reports=reports.filter(x=>x.id!==item.id);if(selected===item.id){selected=null;$r("recentReportPreview").classList.add("hidden")}save();render()};actions.append(view,dl,print,del);row.append(title,meta,actions);box.append(row)});
-  const latest=reports[0];$r("downloadLatestReport").disabled=!latest;$r("printLatestReport").disabled=!latest;
+  reports.forEach(item=>{const row=document.createElement("div");row.className="item";const title=document.createElement("b");title.textContent=item.title;const meta=document.createElement("div");meta.className="muted";meta.textContent=new Date(item.createdAt).toLocaleString()+" · "+item.mode+" · "+item.messageCount+" messages";const actions=document.createElement("div");actions.className="row";const view=document.createElement("button");view.className="alt";view.textContent="Preview";view.onclick=()=>select(item.id);const dl=document.createElement("button");dl.className="alt";dl.textContent="Download";dl.onclick=()=>download(item);const txt=document.createElement("button");txt.className="alt";txt.textContent="TXT";txt.onclick=()=>downloadTxt(item);const print=document.createElement("button");print.className="alt";print.textContent="Print / PDF";print.onclick=()=>printReport(item);const del=document.createElement("button");del.className="stop";del.textContent="Delete";del.onclick=()=>{reports=reports.filter(x=>x.id!==item.id);if(selected===item.id){selected=null;$r("recentReportPreview").classList.add("hidden")}save();render()};actions.append(view,dl,txt,print,del);row.append(title,meta,actions);box.append(row)});
+  const latest=reports[0];$r("downloadLatestReport").disabled=!latest;$r("downloadLatestTxt").disabled=!latest;$r("printLatestReport").disabled=!latest;
  };
  const htmlDoc=item=>'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+escHtml(item.title)+'</title><style>body{font:15px Arial,sans-serif;line-height:1.55;color:#20242b;max-width:900px;margin:36px auto;padding:0 22px}h1{font-size:25px}h2{font-size:17px;margin-top:26px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.55 Arial,sans-serif} .note{background:#f1f4f7;padding:12px;border-left:4px solid #526d82}</style></head><body><h1>'+escHtml(item.title)+'</h1><p>Generated '+escHtml(new Date(item.createdAt).toLocaleString())+'</p><pre>'+escHtml(item.content)+'</pre><p class="note">This report summarizes records available to this TrollScope scan. Behavior indicators are review prompts, not proof of intent or identity. Human review and context are required.</p></body></html>';
- const download=item=>{const blob=new Blob([htmlDoc(item)],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(item.title)+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+ const download=item=>{const blob=new Blob([htmlDoc(item)],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(item.title)+".html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};\n const downloadTxt=item=>{const blob=new Blob([item.content+"\\n"],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(item.title)+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
  const printReport=item=>{const w=window.open("","_blank");if(!w){$r("reportCenterStatus").textContent="Pop-up blocked. Use Download, then open the report and choose Print.";return}w.document.open();w.document.write(htmlDoc(item));w.document.close();w.onload=()=>{w.focus();w.print()}};
- const select=id=>{selected=id;const item=reports.find(x=>x.id===id);if(!item)return;$r("recentReportPreviewTitle").textContent=item.title;$r("recentReportPreviewBody").textContent=item.content;$r("recentReportPreview").classList.remove("hidden");$r("downloadSelectedReport").onclick=()=>download(item);$r("printSelectedReport").onclick=()=>printReport(item)};
+ const select=id=>{selected=id;const item=reports.find(x=>x.id===id);if(!item)return;$r("recentReportPreviewTitle").textContent=item.title;$r("recentReportPreviewBody").textContent=item.content;$r("recentReportPreview").classList.remove("hidden");$r("downloadSelectedReport").onclick=()=>download(item);$r("downloadSelectedTxt").onclick=()=>downloadTxt(item);$r("printSelectedReport").onclick=()=>printReport(item)};
  const generate=()=>{
   if(!Array.isArray(messages)||!messages.length){$r("reportCenterStatus").textContent="Load and analyze a chat before generating a report.";return}
   try{
@@ -558,7 +629,7 @@ updateUaeBatchButton();
    }else{
     content=reportText+"\n\nREPORT SCOPE & LIMITATIONS\nThis report includes only records received by this TrollScope scan. Display names are not verified identities. Behavior scores are review indicators, not proof of intent or a probability that a person is a troll. Human review of original message context is required.";
    }
-   const title=($r("reportLabel").value.trim()||((mode==="streamer"?"Streamer Summary":"Standard Report")+" — "+(videoTitle||"Livestream"))).slice(0,100);
+   content=buildReport("Report Center export").rank ? reportText : content;\n   const title=($r("reportLabel").value.trim()||((mode==="streamer"?"Streamer Summary":"Standard Report")+" — "+(videoTitle||"Livestream"))).slice(0,100);
    const item={id:"rpt-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title,createdAt:now.toISOString(),mode:mode==="streamer"?"Streamer Summary":"Standard Report",messageCount:messages.length,content};
    reports.unshift(item);reports=reports.slice(0,MAX);if(!save()){reports.shift();return}
    select(item.id);render();$r("reportCenterStatus").textContent="Report generated and saved on this device. Use Download for a shareable HTML document or Print / Save PDF for a PDF copy.";
@@ -566,7 +637,7 @@ updateUaeBatchButton();
   }catch(e){$r("reportCenterStatus").textContent="Report generation failed: "+e.message;logAction("Report generation failed: "+e.message,"REPORT ERROR")}
  };
  $r("generateShareReport").onclick=generate;
- $r("downloadLatestReport").onclick=()=>reports[0]&&download(reports[0]);
+ $r("downloadLatestReport").onclick=()=>reports[0]&&download(reports[0]);\n $r("downloadLatestTxt").onclick=()=>reports[0]&&downloadTxt(reports[0]);
  $r("printLatestReport").onclick=()=>reports[0]&&printReport(reports[0]);
  render();
  if(messages?.length)$r("generateShareReport").disabled=false;
