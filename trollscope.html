@@ -630,7 +630,8 @@ updateUaeBatchButton();
    }else{
     content=reportText+"\n\nREPORT SCOPE & LIMITATIONS\nThis report includes only records received by this TrollScope scan. Display names are not verified identities. Behavior scores are review indicators, not proof of intent or a probability that a person is a troll. Human review of original message context is required.";
    }
-   content=buildReport("Report Center export").rank ? reportText : content;\n   const title=($r("reportLabel").value.trim()||((mode==="streamer"?"Streamer Summary":"Standard Report")+" — "+(videoTitle||"Livestream"))).slice(0,100);
+   content=reportText;
+   const title=($r("reportLabel").value.trim()||((mode==="streamer"?"Streamer Summary":"Standard Report")+" — "+(videoTitle||"Livestream"))).slice(0,100);
    const item={id:"rpt-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title,createdAt:now.toISOString(),mode:mode==="streamer"?"Streamer Summary":"Standard Report",messageCount:messages.length,content};
    reports.unshift(item);reports=reports.slice(0,MAX);if(!save()){reports.shift();return}
    select(item.id);render();$r("reportCenterStatus").textContent="Report generated and saved on this device. Use Download for a shareable HTML document or Print / Save PDF for a PDF copy.";
@@ -638,7 +639,8 @@ updateUaeBatchButton();
   }catch(e){$r("reportCenterStatus").textContent="Report generation failed: "+e.message;logAction("Report generation failed: "+e.message,"REPORT ERROR")}
  };
  $r("generateShareReport").onclick=generate;
- $r("downloadLatestReport").onclick=()=>reports[0]&&download(reports[0]);\n $r("downloadLatestTxt").onclick=()=>reports[0]&&downloadTxt(reports[0]);
+ $r("downloadLatestReport").onclick=()=>reports[0]&&download(reports[0]);
+ $r("downloadLatestTxt").onclick=()=>reports[0]&&downloadTxt(reports[0]);
  $r("printLatestReport").onclick=()=>reports[0]&&printReport(reports[0]);
  render();
  if(messages?.length)$r("generateShareReport").disabled=false;
