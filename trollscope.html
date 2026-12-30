@@ -739,10 +739,10 @@ updateUaeBatchButton();
  const downloadTxt=item=>{const blob=new Blob([item.content+"\n"],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName(item.title)+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)};
  const printReport=item=>{const w=window.open("","_blank");if(!w){$r("reportCenterStatus").textContent="Pop-up blocked. Use Download, then open the report and choose Print.";return}w.document.open();w.document.write(htmlDoc(item));w.document.close();w.onload=()=>{w.focus();w.print()}};
  const select=id=>{selected=id;const item=reports.find(x=>x.id===id);if(!item)return;$r("recentReportPreviewTitle").textContent=item.title;$r("recentReportPreviewBody").textContent=item.content;$r("recentReportPreview").classList.remove("hidden");$r("downloadSelectedReport").onclick=()=>download(item);$r("downloadSelectedTxt").onclick=()=>downloadTxt(item);$r("printSelectedReport").onclick=()=>printReport(item)};
- const generate=()=>{
-  if(!Array.isArray(messages)||!messages.length){$r("reportCenterStatus").textContent="Load and analyze a chat before generating a report.";return}
+ const generate=(modeOverride=null,automatic=false)=>{
+  if(!Array.isArray(messages)||!messages.length){$r("reportCenterStatus").textContent="Load and analyze a chat before generating a report.";return false}
   try{
-   const mode=$r("reportAudience").value,reason="Report Center export";buildReport(reason);
+   const mode=modeOverride||$r("reportAudience").value,reason=automatic?"Finalized scan":"Report Center export";buildReport(reason);
    const now=new Date(),dur=startedAt?Math.max(0,now.getTime()-startedAt-pausedTotal-(paused?now.getTime()-pausedAt:0)):0;
    const rank=[...users.values()].map(u=>({u,...scoreUser(u)})).sort((a,b)=>b.score-a.score);
    const flagged=messages.filter(m=>(m.flags||[]).length>0).length;
@@ -777,18 +777,44 @@ updateUaeBatchButton();
      "SCOPE & LIMITATIONS",
      "This report covers only the chat records received during this scan. It is not a complete history of the channel or a platform-wide account investigation. Missing records, deleted messages, chat delays, and API availability can affect coverage. Scores are not probabilities, diagnoses, or proof of intent."
     ].join("\n");
+
+   }else if(mode==="operator"){
+    content=buildOperatorReport(now,dur);
    }else{
-    content=reportText+"\n\nREPORT SCOPE & LIMITATIONS\nThis report includes only records received by this TrollScope scan. Display names are not verified identities. Behavior scores are review indicators, not proof of intent or a probability that a person is a troll. Human review of original message context is required.";
+    content=reportText;
    }
-   content=mode==="streamer"?(content+"\n\nFULL DETAILED FINDINGS\n\n"+reportText):reportText;
-   const title=($r("reportLabel").value.trim()||((mode==="streamer"?"Streamer Summary":"Standard Report")+" — "+(videoTitle||"Livestream"))).slice(0,100);
-   const item={id:"rpt-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title,createdAt:now.toISOString(),mode:mode==="streamer"?"Streamer Summary":"Standard Report",messageCount:messages.length,content};
-   reports.unshift(item);reports=reports.slice(0,MAX);if(!save()){reports.shift();return}
-   select(item.id);render();$r("reportCenterStatus").textContent="Report generated and saved on this device. Use Download for a shareable HTML document or Print / Save PDF for a PDF copy.";
-   logAction("Streamer-friendly report saved locally: "+messages.length+" messages.","REPORT");
-  }catch(e){$r("reportCenterStatus").textContent="Report generation failed: "+e.message;logAction("Report generation failed: "+e.message,"REPORT ERROR")}
+   if(mode==="streamer")content=content+"\\n\\nFULL DETAILED FINDINGS\\n\\n"+reportText;
+   const label=$r("reportLabel").value.trim();
+   const prefix=mode==="streamer"?"Streamer Report":"Application Operator Report";
+   const title=(label?prefix+" — "+label:prefix+" — "+(videoTitle||"Livestream")).slice(0,100);
+   const item={id:"rpt-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),title,createdAt:now.toISOString(),mode:prefix,messageCount:messages.length,content};
+   reports.unshift(item);reports=reports.slice(0,MAX);if(!save()){reports.shift();return false}
+   select(item.id);render();
+   $r("reportCenterStatus").textContent=(automatic?"Finalized scan report generated and saved.":"Report generated and saved on this device.")+" Use HTML, TXT, or Print / Save PDF to export it.";
+   logAction(prefix+" saved locally: "+messages.length+" messages.","REPORT");
+   return true;
+  }catch(e){$r("reportCenterStatus").textContent="Report generation failed: "+e.message;logAction("Report generation failed: "+e.message,"REPORT ERROR");return false}
  };
- $r("generateShareReport").onclick=generate;
+ window.trollScopeFinalizeReports=(reason="Scan finalized")=>{
+  const key=(videoTitle||"")+"/"+(startedAt||0)+"/"+messages.length;
+  if(window.__trollScopeFinalizedReportKey===key)return;
+  window.__trollScopeFinalizedReportKey=key;
+  window.trollScopeFinalizationReason=reason;
+  const notice=$r("reportFinalizedNotice");
+  notice.textContent="Scan finalized. Generating both report types…";
+  $r("reportAudience").value="streamer";
+  const streamerOk=generate("streamer",true);
+  const operatorOk=generate("operator",true);
+  if(streamerOk&&operatorOk){
+   notice.textContent="✓ Scan finalized — Streamer Report and Application Operator Report were successfully generated and saved. Both are ready for download in Recently Generated Reports.";
+   notice.style.borderLeft="4px solid #2a7f83";
+   $r("reportCenterStatus").textContent="Both reports are ready. Download each report from the list below.";
+  }else{
+   notice.textContent="Scan finalized, but one or both reports could not be saved. Check the Report Center status and available browser storage.";
+   notice.style.borderLeft="4px solid #b56a22";
+  }
+ };
+ $r("generateShareReport").onclick=()=>generate();
  $r("downloadLatestReport").onclick=()=>reports[0]&&download(reports[0]);
  $r("downloadLatestTxt").onclick=()=>reports[0]&&downloadTxt(reports[0]);
  $r("printLatestReport").onclick=()=>reports[0]&&printReport(reports[0]);
